@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://picgather.invalid/contracts/asset.schema.json",
+  "title": "Asset",
+  "description": "동기화 대상 사진·동영상의 메타데이터. 원본·썸네일·위치 정보는 포함하지 않는다 (ADR-0001). Firestore users/{uid}/assets/{sha256}",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sha256", "sourceDeviceId", "mediaType", "mimeType", "byteSize", "capturedAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "sourceDeviceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
+    "mediaType": { "enum": ["image", "video"] },
+    "mimeType": { "enum": ["image/jpeg", "image/heic", "image/png", "video/mp4", "video/quicktime"] },
+    "byteSize": { "type": "integer", "minimum": 1 },
+    "capturedAt": { "type": "string", "format": "date-time" }
+  }
+}

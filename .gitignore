@@ -1,0 +1,40 @@
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Secrets — never commit
+.env
+.env.*
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+**/secrets/
+*.p8
+*.p12
+*.mobileprovision
+
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+android/captures/
+
+# iOS / Swift
+ios/**/.build/
+ios/**/DerivedData/
+ios/**/xcuserdata/
+ios/**/.swiftpm/
+
+# Node / Firebase
+**/node_modules/
+backend/functions/lib/
+backend/.firebase/
+backend/*-debug.log
+backend/firebase-export-*
+
+# OMC runtime state
+.omc/

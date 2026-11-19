@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PicGather</string>
+    <string name="home_placeholder">PicGather 준비 중</string>
+</resources>

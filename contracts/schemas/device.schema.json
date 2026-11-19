@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://picgather.invalid/contracts/device.schema.json",
+  "title": "Device",
+  "description": "사용자 계정에 등록된 기기. Firestore users/{uid}/devices/{deviceId}",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "deviceId", "platform", "displayName", "createdAt"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
+    "platform": { "enum": ["android", "ios"] },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "appVersion": { "type": "string", "maxLength": 32 },
+    "createdAt": { "type": "string", "format": "date-time" }
+  }
+}

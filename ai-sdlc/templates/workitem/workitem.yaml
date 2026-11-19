@@ -1,0 +1,13 @@
+slug: ""
+status: pending            # pending | in_progress | done | blocked
+blocked_reason: ""
+# 경로 기준: ai-sdlc/workitems/<slug>/  — 이번 작업에서 실제로 건드리는 플랫폼만 남긴다
+target_repositories:
+  - path: ../../../android
+    role: android
+  - path: ../../../ios
+    role: ios
+  - path: ../../../backend
+    role: backend
+contracts_path: ../../../contracts
+external_apis: []          # 예: [google-drive] — stage 10에서 공식 문서 재확인 대상
