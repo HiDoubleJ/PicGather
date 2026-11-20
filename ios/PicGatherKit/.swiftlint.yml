@@ -1,5 +1,0 @@
-included:
-  - Sources
-  - Tests
-identifier_name:
-  excluded: [c, id, xs, sm, md, lg, xl]

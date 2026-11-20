@@ -1,4 +1,4 @@
-# PicGather AI SDLC gate 정의 (원본: tms-core ai-sdlc v2 gates.yaml 변환)
+# PicGather AI SDLC gate 정의
 # deterministic: 실패 시 진행 차단 / advisory: 경고만
 
 deterministic_gates:

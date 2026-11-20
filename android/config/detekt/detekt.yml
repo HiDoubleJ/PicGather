@@ -6,3 +6,11 @@ style:
   MagicNumber:
     ignorePropertyDeclaration: true
     ignoreAnnotated: ["Composable", "Preview"]
+# Jetpack Compose 규칙 (io.nlopez.compose.rules)
+Compose:
+  active: true
+  CompositionLocalAllowlist:
+    active: true
+    # 디자인 시스템 토큰 전달용 CompositionLocal만 허용 (core/designsystem)
+    allowedCompositionLocals:
+      - LocalPgSpacing

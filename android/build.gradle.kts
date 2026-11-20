@@ -21,6 +21,11 @@ spotless {
     }
 }
 
+dependencies {
+    // Jetpack Compose 규칙 (detekt 2.0.0-alpha.6 기준으로 빌드된 버전)
+    detektPlugins(libs.compose.rules.detekt)
+}
+
 detekt {
     buildUponDefaultConfig = true
     config.setFrom(files("config/detekt/detekt.yml"))

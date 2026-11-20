@@ -41,14 +41,14 @@ public struct Device: Codable, Equatable, Sendable {
         if let unknown = any.allKeys.first(where: { !known.contains($0.stringValue) }) {
             throw ContractError.unknownField(unknown.stringValue)
         }
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
         guard schemaVersion == 1 else { throw ContractError.unsupportedVersion(schemaVersion) }
-        deviceId = try c.decode(String.self, forKey: .deviceId)
-        platform = try c.decode(Platform.self, forKey: .platform)
-        displayName = try c.decode(String.self, forKey: .displayName)
-        appVersion = try c.decodeIfPresent(String.self, forKey: .appVersion)
-        createdAt = try c.decode(String.self, forKey: .createdAt)
+        deviceId = try container.decode(String.self, forKey: .deviceId)
+        platform = try container.decode(Platform.self, forKey: .platform)
+        displayName = try container.decode(String.self, forKey: .displayName)
+        appVersion = try container.decodeIfPresent(String.self, forKey: .appVersion)
+        createdAt = try container.decode(String.self, forKey: .createdAt)
     }
 }
 

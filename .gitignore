@@ -33,8 +33,12 @@ ios/**/.swiftpm/
 **/node_modules/
 backend/functions/lib/
 backend/.firebase/
-backend/*-debug.log
+backend/**/*-debug.log
 backend/firebase-export-*
 
 # OMC runtime state
 .omc/
+
+# iOS (XcodeGen 생성물)
+ios/PicGather.xcodeproj/
+ios/build/

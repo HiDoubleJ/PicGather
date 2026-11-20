@@ -1,7 +1,6 @@
 # ai-sdlc (PicGather)
 
 PRD 하나로 시작해 코드베이스 파악 → Grill(질의) → TDD 구현 → 최종 검증까지 진행하는 개발 하네스.
-원본 `tms-core-workspace/ai-sdlc` (OpenCode, 웹 FE/BE)를 Claude Code + Android/iOS/Backend 모노레포용으로 변환했다.
 
 ## 사용법
 1. "`<slug>` workitem 만들어줘" → `ai-sdlc-create-workitem`
@@ -30,4 +29,4 @@ PRD 하나로 시작해 코드베이스 파악 → Grill(질의) → TDD 구현 
 | Location-of-Truth | 카테고리별 새 코드의 표준 위치 |
 | deterministic / advisory gate | 실패 시 차단 / 경고만 |
 
-상세 변환 내역: `../docs/DEVELOPMENT_GUIDE.md` 6장, 부록 A·B
+개발 프로세스 요약: `../docs/DEVELOPMENT_GUIDE.md` 7장

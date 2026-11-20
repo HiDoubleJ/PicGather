@@ -13,5 +13,5 @@
     "outDir": "lib",
     "rootDir": "."
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "test-emulator"]
 }

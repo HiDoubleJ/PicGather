@@ -1,0 +1,7 @@
+included:
+  - PicGatherKit/Sources
+  - PicGatherKit/Tests
+  - PicGather
+identifier_name:
+  # 디자인 토큰 이름 (Android core/designsystem의 PgSpacing과 동일한 이름 사용)
+  excluded: [xs, sm, md, lg, xl]

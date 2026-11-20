@@ -18,8 +18,8 @@
 | 플랫폼 | 실행 (해당 디렉터리에서) |
 |---|---|
 | android | `./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug` (JDK 21) |
-| ios | `./scripts/check.sh` (`ios/`). Xcode 앱 타깃이 생기면 `xcodebuild build`/`test`도 |
-| backend | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` (`backend/functions`). Emulator 테스트가 있으면 그것도 |
+| ios | `./scripts/check.sh` (`ios/`). 출력에 "APP TESTS WERE NOT RUN" 경고가 있으면 앱 테스트 미실행으로 기록 (AC 커버리지에서 iOS 앱 테스트는 실행 안 됨으로 처리) |
+| backend | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:emulator` (`backend/functions`) |
 | contracts | `npm run validate` (`contracts/`). 계약이 바뀌었으면 항상 실행 |
 
 - Kotlin·Swift는 컴파일 성공을 타입체크로 본다.

@@ -2,96 +2,91 @@
 
 > 작성일: 2026-11-19 · 대상: M0 골격에서 검증하지 못한 5가지
 > 담당 표시: 👤 사용자 (비밀번호, GUI, 설치 승인이 필요한 일) · 🤖 AI (Claude가 바로 진행 가능)
-> 끝낸 항목은 `[x]`로 바꾸고, 관련 문서(CLAUDE.md, DEVELOPMENT_GUIDE.md 7.2절 등)에 결과를 반영합니다.
+> 끝낸 항목은 `[x]`로 바꾸고, 관련 문서(CLAUDE.md, DEVELOPMENT_GUIDE.md 8.2절 등)에 결과를 반영합니다.
 
 ## 권장 순서
 
 | 순서 | 묶음 | 이유 |
 |---|---|---|
-| 1 | [0. M0 첫 커밋](#0-m0-첫-커밋) | 이후 변경을 diff로 추적하기 위해 |
-| 2 | [4. detekt 동작 확인](#4-detekt-alpha) | 지금 바로 가능, 5분 |
-| 3 | [3. Firebase Emulator](#3-firebase-emulator-테스트) | 설치 없이 npm만으로 진행 가능 |
-| 4 | [2. SwiftLint](#2-swiftlint) | brew 설치 1회 |
-| 5 | [1. Xcode · iOS 앱 타깃](#1-xcode--ios-앱-타깃) | Xcode 다운로드가 크고 비밀번호가 필요 |
+| 1 | ~~[0. M0 첫 커밋](#0-m0-첫-커밋--완료-d1ad9ed)~~ ✅ | 완료 |
+| 2 | ~~[4. detekt 동작 확인](#4-detekt-alpha--완료-2026-11-20)~~ ✅ | 완료 |
+| 3 | ~~[3. Firebase Emulator](#3-firebase-emulator-테스트--완료-2026-11-20)~~ ✅ | 완료 |
+| 4 | ~~[2. SwiftLint](#2-swiftlint--완료-2026-11-20)~~ ✅ | 완료 |
+| 5 | [1. Xcode · iOS 앱 타깃](#1-xcode--ios-앱-타깃--부분-완료-2026-11-20) 🔶 | 시뮬레이터 런타임 설치 후 앱 테스트만 남음 |
 | 6 | [5. 하네스 실전 검증](#5-하네스-파이프라인-실전-검증) | 위 도구가 갖춰진 뒤 파이프라인을 한 번 끝까지 돌려 봄 |
 
 ---
 
-## 0. M0 첫 커밋
+## 0. M0 첫 커밋 — ✅ 완료 (d1ad9ed)
 
-- [ ] 👤 커밋 승인
-- [ ] 🤖 `git add -A`로 86개 파일을 확인하고 첫 커밋 (비밀값과 무시 대상이 빠졌는지 다시 확인)
+- [x] 👤 커밋 승인
+- [x] 🤖 `git add -A`로 86개 파일을 확인하고 첫 커밋 (비밀값과 무시 대상이 빠졌는지 다시 확인)
 
-## 1. Xcode · iOS 앱 타깃
+## 1. Xcode · iOS 앱 타깃 — 🔶 부분 완료 (2026-11-20)
 
-현재 상태: Command Line Tools만 있음 (macOS 26.6.2). `PicGatherKit` 패키지만 macOS에서 빌드·테스트함.
+Xcode 27.2 설치됨. 앱 타깃을 만들고 시뮬레이터용 빌드까지 확인함. **시뮬레이터 런타임이 없어 앱 테스트는 아직 실행하지 않음.**
 
 **설치 (사용자)**
-- [ ] 👤 App Store에서 최신 Xcode 설치
-- [ ] 👤 개발자 디렉터리를 Xcode로 전환 (비밀번호 필요)
+- [x] 👤 Xcode 설치 (27.2)
+- [x] 👤 라이선스 동의 (확인됨)
+- [ ] 👤 (선택) 개발자 디렉터리를 Xcode로 전환. `check.sh`는 전환 없이도 Xcode를 자동으로 쓰지만, 터미널의 다른 도구와 맞추려면 권장 (비밀번호 필요)
   ```bash
   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
   ```
-- [ ] 👤 라이선스 동의와 첫 실행 구성요소 설치
-  ```bash
-  sudo xcodebuild -license accept
-  ```
-  ```bash
-  xcodebuild -runFirstLaunch
-  ```
-- [ ] 👤 iOS 시뮬레이터 런타임 설치 (Xcode → Settings → Components, 또는 아래 명령)
+- [ ] 👤 **iOS 시뮬레이터 런타임 설치** (약 8~10GB 예상, 디스크 여유 공간 확인 필요) — Xcode → Settings → Components, 또는:
   ```bash
   xcodebuild -downloadPlatform iOS
   ```
 
 **앱 타깃 생성 (AI)**
-- [ ] 🤖 `xcrun simctl list devices available`로 사용할 시뮬레이터 확인
-- [ ] 🤖 앱 프로젝트 생성 방식 결정: XcodeGen(`project.yml`을 git으로 관리, 권장) 또는 Xcode에서 직접 생성
-- [ ] 🤖 `ios/PicGather/` 앱 타깃 생성: 번들 ID `app.picgather`, iOS 17 이상, `PicGatherKit`(PicGatherCore, DesignSystem) 의존, `DesignSystem` 토큰을 쓰는 자리표시 화면
-- [ ] 🤖 앱 스모크 테스트 1개 (Swift Testing, 시뮬레이터)
-- [ ] 🤖 `ios/scripts/check.sh` 확장: Xcode가 있으면 `xcodebuild build`/`test`(시뮬레이터)도 실행. Xcode 전환 뒤에도 `swift test` 분기가 동작하는지 확인
-- [ ] 🤖 문서 갱신: `CLAUDE.md` 검증 명령, `ios/README.md` 제약 섹션, `DEVELOPMENT_GUIDE.md` 7.2절, `ai-sdlc/skills/40-final-verify/SKILL.md`, `verify-report.md` 템플릿
+- [x] 🤖 프로젝트 생성 방식: XcodeGen 2.48 (`ios/project.yml`을 git으로 관리, `.xcodeproj`는 생성물로 git 제외)
+- [x] 🤖 `ios/PicGather/` 앱 타깃: 번들 ID `app.picgather`, iOS 17+, `PicGatherKit`(PicGatherCore, DesignSystem) 의존, `PGSpacing` 토큰을 쓰는 자리표시 화면
+- [x] 🤖 앱 스모크 테스트 1개 (`PicGather/Tests`, Swift Testing) — 컴파일 확인, **실행은 런타임 설치 후**
+- [x] 🤖 `ios/scripts/check.sh` 확장: xcodegen → `xcodebuild test`(시뮬레이터). 런타임이 없으면 컴파일만 하고 경고, Xcode가 없으면 패키지만 검증
+- [x] 🤖 문서 갱신: `CLAUDE.md`, `ios/README.md`, `DEVELOPMENT_GUIDE.md` 4장·6장·8장, `40-final-verify` 지시문, `verify-report.md` 템플릿
+- [ ] 🤖 런타임 설치 후: `ios/scripts/check.sh` 재실행 → 앱 테스트 실행·통과 확인, 시뮬레이터에서 앱 화면 확인
 
-완료 기준: `ios/scripts/check.sh`가 패키지 테스트와 앱 시뮬레이터 테스트를 모두 통과.
+완료 기준: `ios/scripts/check.sh`가 패키지 테스트와 앱 시뮬레이터 테스트를 모두 통과 → **런타임 설치 후 확인 필요**.
 
-## 2. SwiftLint
+## 2. SwiftLint — ✅ 완료 (2026-11-20)
 
-- [ ] 👤 설치 승인 (또는 직접 설치)
-  ```bash
-  brew install swiftlint
-  ```
-- [ ] 🤖 `ios/scripts/check.sh` 실행 → 위반 사항 수정
-- [ ] 🤖 `.swiftlint.yml`의 `identifier_name` 예외(`c`, `xs`, `sm` 등)가 꼭 필요한 것만 남았는지 정리
-- [ ] 🤖 swiftlint가 없으면 경고만 내고 넘어가는 동작을 **실패로 바꿀지** 결정. 권장: 도구 설치 후에는 실패로 처리해서 gate(`verify.lint_pass`)와 맞춤
-- [ ] 🤖 (선택) swift-format 도입 여부 결정 (개발지침 4.2절에 선택 항목으로 적혀 있음)
+- [x] 👤 설치 승인 → `brew install swiftlint` (0.65.1)
+- [x] 🤖 `swiftlint lint --strict` 실행 → 위반 0건. 단, SourceKit이 Xcode에 들어 있어 Xcode가 필요함 (`check.sh`가 자동 처리)
+- [x] 🤖 `identifier_name` 예외 정리: `c`는 변수명을 `container`로 바꿔 제거, 쓰지 않는 `id` 제거. 디자인 토큰 이름(`xs`~`xl`)만 남김
+- [x] 🤖 swiftlint가 없으면 **실패**하도록 변경 (gate `verify.lint_pass`와 일치)
+- [x] 🤖 설정을 `ios/.swiftlint.yml`로 옮겨 앱 소스(`PicGather/`)까지 검사
+- [x] 🤖 (선택) swift-format: 도입하지 않음. SwiftLint로 충분하고, 포맷 도구가 둘이면 규칙이 충돌할 수 있음
 
-완료 기준: `swiftlint --strict` 통과, `check.sh`의 lint 단계가 실제로 실행됨.
+완료 기준: `swiftlint --strict` 통과, `check.sh`의 lint 단계가 실제로 실행됨 → **충족**.
 
-## 3. Firebase Emulator 테스트
+## 3. Firebase Emulator 테스트 — ✅ 완료 (2026-11-20)
 
-현재 상태: Firebase CLI 없음. Firestore 규칙은 모두 거부(deny-all)인데, 이를 확인하는 테스트가 없음.
 `demo-picgather` 프로젝트 ID는 `demo-` 접두사라서 **실제 Firebase 프로젝트나 로그인 없이** Emulator만으로 동작합니다.
 
-- [ ] 🤖 `backend/functions`에 개발 의존성 추가: `firebase-tools`, `@firebase/rules-unit-testing` (전역 설치 대신 프로젝트 로컬로)
-- [ ] 🤖 Emulator 전용 Vitest 설정 분리 (`vitest.emulator.config.ts`, `test-emulator/**`). 기존 `npm test`는 Emulator 없이 빠르게 유지
-- [ ] 🤖 첫 보안 규칙 테스트: 인증 없음 / 인증됨 모두 임의 문서의 읽기·쓰기가 거부되는지 (M0 deny-all 규칙)
-- [ ] 🤖 스크립트 추가: `"test:emulator": "firebase emulators:exec --only firestore --project demo-picgather \"vitest run -c vitest.emulator.config.ts\""` (`backend/`의 `firebase.json` 기준으로 경로 확인)
-- [ ] 🤖 첫 실행 때 Emulator jar가 내려받아지는지 확인 (Java 24 사용 중, Firestore Emulator의 Java 요구 버전도 확인)
-- [ ] 🤖 문서 갱신: `CLAUDE.md`, `DEVELOPMENT_GUIDE.md` 7.2절 Backend 행, `40-final-verify` 지시문
+- [x] 🤖 `backend/functions`에 개발 의존성 추가: `firebase-tools` 15.37, `@firebase/rules-unit-testing` 6.0, `firebase` 13.4 (전역 설치 없이 프로젝트 로컬)
+- [x] 🤖 Emulator 전용 Vitest 설정 분리 (`vitest.emulator.config.ts`, `test-emulator/**`). 기존 `npm test`는 Emulator 없이 그대로 유지
+- [x] 🤖 첫 보안 규칙 테스트 `test-emulator/firestore.rules.test.ts`: 인증 없음 / 인증됨(u1) 모두 여러 경로의 읽기·쓰기·삭제가 거부되는지 — 13개
+- [x] 🤖 스크립트 추가: `npm run test:emulator` (`firebase emulators:exec --only firestore --project demo-picgather ...`). `backend/firebase.json`을 자동으로 찾음
+- [x] 🤖 첫 실행 때 `cloud-firestore-emulator-v1.22.0.jar`를 자동으로 내려받음. Java 24에서 정상 동작
+- [x] 🤖 문서 갱신: `CLAUDE.md`, `DEVELOPMENT_GUIDE.md` 6장·8장, `40-final-verify` 지시문, `verify-report.md` 템플릿. Emulator 로그(`*-debug.log`)는 `.gitignore`에 추가
 
-완료 기준: `npm run test:emulator` 통과, 그리고 규칙을 일부러 `allow`로 바꾸면 테스트가 실패하는지 확인.
+결과: `npm run test:emulator` 13개 통과. 규칙을 일부러 `allow ... if true`로 바꾸면 13개 모두 실패하는 것을 확인한 뒤 원복 → **완료 기준 충족**.
 
-## 4. detekt (alpha)
+## 4. detekt (alpha) — ✅ 완료 (2026-11-20)
 
-현재 상태: Kotlin 2.4.21에 맞는 정식판이 없어 `2.0.0-alpha.6` 사용. 빌드는 통과했지만 **실제로 규칙을 검사하는지는 확인 안 함.**
+현재 상태: Kotlin 2.4.21에 맞는 정식판이 없어 `2.0.0-alpha.6` 사용 (2026-11-20 기준 최신, 2026-08 공개). **실제로 규칙을 검사하는 것을 확인함.**
 
-- [ ] 🤖 동작 확인: 임시 파일에 위반 코드(예: 빈 catch 블록, 매직 넘버)를 넣고 `./gradlew detekt`가 실패하는지 확인한 뒤 원복
-- [ ] 🤖 리포트 위치(`build/reports/detekt/`)와 검사 대상 파일 수가 모듈 전체를 포함하는지 확인
-- [ ] 🤖 Compose 규칙 추가 여부 결정 (Compose용 detekt 규칙셋이 detekt 2.x와 호환되는지 확인 필요)
-- [ ] 🤖 정식 2.0.0이 나오면 `libs.versions.toml` 버전을 올리고 재검증 (M1 시작 때 한 번 확인)
-- [ ] 🤖 alpha가 깨지면 대안: 일시적으로 detekt를 빼고 Spotless(ktlint)와 Android Lint만 쓰기. 이 경우 ADR 작성과 gate 설명 수정
+- [x] 🤖 동작 확인: 빈 catch·너무 넓은 예외·매직 넘버를 넣은 임시 파일로 `./gradlew detekt`가 4건을 보고하고 실패함 → 원복
+- [x] 🤖 검사 범위 확인: 4개 모듈(app, core:model, core:designsystem, core:testing)의 `src/main`·`src/test`를 모두 검사함. 리포트는 `android/build/reports/detekt/` (html, md, sarif, xml)
+  - 참고: `MagicNumber`는 기본 설정상 테스트 소스를 제외함 (테스트 소스는 `EmptyCatchBlock`으로 확인)
+- [x] 🤖 Compose 규칙 추가: `io.nlopez.compose.rules:detekt` 0.6.8 (detekt 2.0.0-alpha.6 기준 빌드) 적용. Composable의 modifier 누락, `remember` 없는 `mutableStateOf`를 잡는 것을 확인. 디자인 시스템 토큰용 `LocalPgSpacing`은 허용 목록에 등록
+- [ ] 🤖 정식 2.0.0이 나오면 `libs.versions.toml`의 `detekt`와 `composeRulesDetekt`를 함께 올리고 재검증 (M1 시작 때 한 번 확인)
+- [ ] 🤖 alpha가 깨지면 대안: 일시적으로 detekt를 빼고 Spotless(ktlint)와 Android Lint만 쓰기. 이 경우 ADR 작성과 gate 설명 수정 (현재는 불필요)
 
-완료 기준: 일부러 넣은 위반을 detekt가 잡아냄.
+관찰 사항 (후속 판단용):
+- 사용하지 않는 private 프로퍼티는 이번 확인에서 보고되지 않았음. 루트 `detekt` 태스크는 타입 정보 없이 분석하므로, 타입 정보가 필요한 규칙까지 쓰려면 모듈별 타입 분석 태스크 도입을 검토
+
+완료 기준: 일부러 넣은 위반을 detekt가 잡아냄 → **충족**.
 
 ## 5. 하네스 파이프라인 실전 검증
 

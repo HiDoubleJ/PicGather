@@ -15,5 +15,5 @@ Kotlin + Jetpack Compose, Gradle 멀티모듈. 검증: `./gradlew spotlessCheck 
 | AGP / Gradle | 9.5.1 / 9.8.1 | AGP 9 내장 Kotlin 사용 (kotlin-android 플러그인 없음) |
 | Kotlin | 2.4.21 | |
 | compileSdk / targetSdk / minSdk | 37 / 36 / 29 | Compose BOM 2026.09.00이 compileSdk 37 요구. minSdk 29는 M1 Grill에서 재확인 |
-| 정적 분석 | Spotless(ktlint 1.8.0, android_studio 스타일), detekt 2.0.0-alpha.6, Android Lint | detekt는 Kotlin 2.4 대응 정식판이 없어 alpha 사용 |
+| 정적 분석 | Spotless(ktlint 1.8.0, android_studio 스타일), detekt 2.0.0-alpha.6 + Compose 규칙(compose-rules 0.6.8), Android Lint | detekt는 Kotlin 2.4 대응 정식판이 없어 alpha 사용. 설정: `config/detekt/detekt.yml`, 리포트: `build/reports/detekt/` |
 | 테스트 | JUnit4, Robolectric 4.18.1 | MockK·Turbine·coroutines-test는 카탈로그에만 등록 |

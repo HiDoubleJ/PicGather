@@ -16,7 +16,7 @@
 ### ios
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
 |---|---|---|---|---|
-| lint·빌드(컴파일=타입체크)·테스트 | ./scripts/check.sh | | | swiftlint 미설치 시 경고 |
+| lint·패키지 테스트·앱 시뮬레이터 테스트 | ./scripts/check.sh | | | 시뮬레이터 없으면 앱 테스트 미실행 경고 여부 기록 |
 
 ### backend
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
@@ -25,6 +25,7 @@
 | 타입체크 | npm run typecheck | | | |
 | 테스트 | npm test | | | |
 | 빌드 | npm run build | | | |
+| 보안 규칙 (Emulator) | npm run test:emulator | | | N/N |
 
 ### contracts
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
