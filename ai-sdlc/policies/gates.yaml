@@ -1,5 +1,7 @@
-# PicGather AI SDLC gate 정의
+# AI SDLC gate 정의 (공통)
 # deterministic: 실패 시 진행 차단 / advisory: 경고만
+# 플랫폼·명령·패턴 같은 프로젝트 고유 값은 ai-sdlc/project.yaml에서 읽는다.
+# 프로젝트 고유 gate는 extra_policies 파일에 같은 형식(deterministic_gates / advisory_gates)으로 추가한다.
 
 deterministic_gates:
   # === 10-codebase-understanding ===
@@ -8,22 +10,25 @@ deterministic_gates:
     description: codebase-summary.md가 생성되어야 한다.
   - id: codebase.project_docs_checked
     stage: 10
-    description: CLAUDE.md, docs/DEVELOPMENT_GUIDE.md, docs/adr/, docs/providers/ 요약이 포함되어야 한다.
+    description: 루트 CLAUDE.md(상위 공통 하네스 포함)와 project.yaml의 docs(guide, adr_dir, external_api_policies_dir) 중 존재하는 것의 요약이 포함되어야 한다.
+  - id: codebase.phase_recorded
+    stage: 10
+    description: 현재 Phase와 그 Phase에서 허용되는 범위가 기록되어야 한다 (exempt면 phase_exemption의 ADR과 scope).
   - id: codebase.ai_guidance_sources_recorded
     stage: 10
     description: 플랫폼별 "AI 가이드 출처"가 기록되어야 한다 (없으면 "없음" + 샘플링 범위).
   - id: codebase.location_of_truth_mapped
     stage: 10
-    description: 존재하거나 예정된 모든 카테고리(모델, repository, provider, worker, designsystem, testing, contracts)의 Location-of-Truth 표가 채워져야 한다.
+    description: 존재하거나 예정된 모든 카테고리(모델, 저장소·repository, UI, 디자인 시스템, 테스트 대역, 계약 등)의 Location-of-Truth 표가 채워져야 한다.
   - id: codebase.platform_constraints_recorded
     stage: 10
-    description: 대상 플랫폼의 SDK 버전, 권한, 백그라운드 실행 방식이 기록되어야 한다.
+    description: 대상 플랫폼의 SDK/런타임 버전, 권한, 백그라운드 실행 방식(해당 없으면 "해당 없음")이 기록되어야 한다.
   - id: codebase.external_api_policy_rechecked
     stage: 10
     description: workitem.yaml의 external_apis마다 공식 문서 재확인 결과(범위, 쿼터, 심사, 확인일 또는 "미확인")가 기록되어야 한다.
   - id: codebase.design_system_catalogued
     stage: 10
-    description: android/ios가 대상이면 디자인 시스템 인벤토리(없으면 "없음")가 기록되어야 한다.
+    description: kind가 app/web인 플랫폼이 대상이면 디자인 시스템 인벤토리(없으면 "없음")가 기록되어야 한다.
 
   # === 20-grill ===
   - id: grill.refined_prd_produced
@@ -34,10 +39,13 @@ deterministic_gates:
     description: 모든 AC-* ID가 고유해야 한다.
   - id: grill.ac_single_platform_verifiable
     stage: 20
-    description: 모든 AC에 플랫폼 태그가 있고, 단일 플랫폼에서 독립 검증 가능해야 한다.
+    description: 모든 AC에 project.yaml에 정의된 플랫폼 태그가 있고, 단일 플랫폼에서 독립 검증 가능해야 한다.
   - id: grill.contract_defined_for_cross_platform
     stage: 20
-    description: 2개 이상 플랫폼이 관여하면 [Contracts] AC와 계약 변경 섹션이 있어야 한다.
+    description: 2개 이상 플랫폼이 관여하면 계약 AC(contracts.tag)와 계약 변경 섹션이 있어야 한다.
+  - id: grill.phase_scope_checked
+    stage: 20
+    description: 모든 AC가 현재 Phase 범위 안이어야 하고, 범위 밖 요구는 OOS 또는 "Phase 전환 검토"로 기록되어야 한다.
   - id: grill.oos_explicit
     stage: 20
     description: OOS가 명시되어야 하며, 실연동·실기기 검증은 OOS로 기록되어야 한다.
@@ -63,13 +71,16 @@ deterministic_gates:
     description: 모든 신규 타입·함수·컴포넌트에 Search-Before-Create 기록이 있어야 한다.
   - id: tdd.cross_platform_search_performed
     stage: 30
-    description: 대상이 2개 이상이면 검색 범위에 다른 플랫폼과 contracts/가 포함되어야 한다.
+    description: 대상이 2개 이상이거나 계약이 있으면 검색 범위에 다른 플랫폼과 계약 위치가 포함되어야 한다.
   - id: tdd.no_real_network_in_tests
     stage: 30
-    description: 테스트가 실제 외부 API나 실제 Firebase 프로젝트를 호출하지 않아야 한다.
+    description: 테스트가 실제 외부 API나 실제 서버·클라우드 프로젝트를 호출하지 않아야 한다.
   - id: tdd.no_skipped_tests
     stage: 30
-    description: "@Ignore, XCTSkip, .skip, .only로 우회한 테스트가 없어야 한다."
+    description: project.yaml의 skip_patterns로 우회한 테스트가 없어야 한다.
+  - id: tdd.no_unapproved_dependencies
+    stage: 30
+    description: refined-prd.md에서 승인되지 않은 라이브러리·프레임워크가 추가되지 않아야 한다.
 
   # === 40-final-verify ===
   - id: verify.report_produced
@@ -77,13 +88,13 @@ deterministic_gates:
     description: verify-report.md가 생성되어야 한다.
   - id: verify.lint_pass
     stage: 40
-    description: 대상 플랫폼의 lint와 정적 분석(spotless/detekt/Android Lint, SwiftLint, ESLint)이 통과해야 한다.
+    description: 대상 플랫폼의 lint와 정적 분석이 통과해야 한다.
   - id: verify.typecheck_pass
     stage: 40
-    description: Kotlin·Swift 컴파일, tsc --noEmit이 통과해야 한다.
+    description: 대상 플랫폼의 컴파일·타입체크가 통과해야 한다.
   - id: verify.all_tests_pass
     stage: 40
-    description: 대상 플랫폼의 단위·통합 테스트(Emulator 포함)가 통과해야 한다.
+    description: 대상 플랫폼의 단위·통합 테스트가 통과해야 한다.
   - id: verify.build_pass
     stage: 40
     description: 대상 플랫폼 빌드가 성공해야 한다.
@@ -93,9 +104,12 @@ deterministic_gates:
   - id: verify.contract_fixtures_consistent
     stage: 40
     description: 변경된 계약의 fixture 테스트가 관련 플랫폼 모두에서 통과해야 한다.
+  - id: verify.phase_scope_respected
+    stage: 40
+    description: "변경분이 현재 Phase 범위를 넘지 않아야 한다 (예: Phase 1에서 서버·DB·원격 API 클라이언트 코드 추가)."
   - id: verify.no_secrets_in_diff
     stage: 40
-    description: 변경분에 비밀값(키, 토큰, 개인키, 운영 설정 파일)이 없어야 한다.
+    description: 변경분에 project.yaml의 secret_patterns(키, 토큰, 개인키, 운영 설정 파일)가 없어야 한다.
 
 advisory_gates:
   - id: codebase.guidance_freshness_checked
@@ -109,10 +123,10 @@ advisory_gates:
     description: AskUserQuestion으로 배치(최대 4개씩) 질문했고, 추천 선택지와 근거를 넣었는가.
   - id: grill.edge_cases_considered
     stage: 20
-    description: 권한 거부, 네트워크 끊김, 쿼터 초과, 토큰 만료, 저장공간 부족, 대용량 동영상을 고려했는가.
+    description: 권한 거부, 네트워크 끊김, 쿼터 초과, 토큰 만료, 저장공간 부족, 대용량 데이터를 고려했는가.
   - id: tdd.design_system_compliance
     stage: 30
-    description: Compose/SwiftUI 디자인 시스템 토큰만 사용했는가. 새 컴포넌트에 정당화가 있는가.
+    description: 디자인 시스템 토큰만 사용했는가. 새 컴포넌트에 정당화가 있는가.
   - id: tdd.code_style_match
     stage: 30
     description: 기존 코드 스타일과 일치하는가.

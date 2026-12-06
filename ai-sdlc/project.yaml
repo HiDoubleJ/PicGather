@@ -1,0 +1,102 @@
+# 프로젝트 프로필 — ai-sdlc의 모든 skill·stage가 프로젝트 고유 값을 이 파일에서 읽는다.
+# 지시문(skills/)·정책(policies/ai-behavior.yaml, gates.yaml)·템플릿(templates/)은 공통 하네스(04.AppProject/00.TEMPLATE)에서 복사한 그대로 두고,
+# 프로젝트마다 달라지는 값은 이 파일과 extra_policies에만 적는다.
+# 검증 명령은 루트 CLAUDE.md의 "검증 명령"과 같아야 한다. 다르면 CLAUDE.md가 우선이다.
+
+project:
+  name: PicGather
+  phase: exempt            # 2-Phase 흐름 대신 ADR로 정한 스택을 따른다 (ADR-0007)
+
+phase_exemption:
+  adr: docs/adr/0007-exempt-from-two-phase-flow.md
+  scope: >-
+    Android(Kotlin/Compose) + iOS(Swift/SwiftUI) 네이티브 앱 + Firebase 제어 서버(메타데이터만) + contracts/ JSON Schema.
+    마일스톤(docs/DEVELOPMENT_GUIDE.md 5장) 순서를 따른다. React·Spring Boot·PostgreSQL 등 새 플랫폼·서버 스택 추가,
+    서버에 사진 원본 저장, iCloud 비공개 API 사용은 범위 밖 (새 ADR 필요).
+
+docs:
+  guide: docs/DEVELOPMENT_GUIDE.md
+  adr_dir: docs/adr
+  external_api_policies_dir: docs/providers
+
+platforms:
+  - role: android
+    path: android
+    kind: app
+    tag: "[Android-only]"
+    verify:
+      - ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug   # JDK 21 (JAVA_HOME = Android Studio JBR)
+    test_tools: >-
+      JUnit4 + MockK + Turbine + kotlinx-coroutines-test. Android 의존 코드는 Robolectric,
+      HTTP는 OkHttp MockWebServer, 워커는 androidx.work:work-testing. fixture는 core/testing.
+    design_system: core/designsystem   # MaterialTheme + Pg* 토큰·컴포넌트 (LocalPgSpacing 등)
+    location_of_truth:
+      - { category: 도메인·계약 모델, path: core/model }
+      - { category: 디자인 토큰·컴포넌트, path: core/designsystem }
+      - { category: 테스트 Fake·fixture, path: core/testing }
+      - { category: 클라우드 어댑터, path: "provider/<name> (인터페이스는 provider/api)" }
+      - { category: 로컬 DB·Repository, path: core/data (예정) }
+      - { category: 미디어 스캔·해시·EXIF, path: core/media (예정) }
+      - { category: 워커·업로드 큐, path: core/sync (예정) }
+
+  - role: ios
+    path: ios
+    kind: app
+    tag: "[iOS-only]"
+    verify:
+      - ./scripts/check.sh   # swiftlint → 패키지 build/test → xcodegen → 앱 시뮬레이터 test. "APP TESTS WERE NOT RUN" 경고면 앱 테스트 미실행으로 기록
+    test_tools: >-
+      Swift Testing (기존이 XCTest면 XCTest). HTTP는 URLProtocol stub.
+      PhotoKit은 프로토콜로 감싸고 Fake로 대체.
+    design_system: PicGatherKit/Sources/DesignSystem   # PGSpacing 등
+    location_of_truth:
+      - { category: 도메인·계약 모델, path: PicGatherKit/Sources/PicGatherCore }
+      - { category: 디자인 토큰·컴포넌트, path: PicGatherKit/Sources/DesignSystem }
+      - { category: 앱 타깃, path: "PicGather/ (App/, Tests/) — 프로젝트 파일은 project.yml에서 xcodegen으로 생성" }
+
+  - role: backend
+    path: backend/functions
+    kind: server
+    tag: "[Backend-only]"
+    verify:
+      - npm run lint && npm run typecheck && npm test && npm run build && npm run test:emulator   # Emulator 테스트는 JDK 필요
+    test_tools: >-
+      Vitest (functions/test). Firestore·보안 규칙은 Firebase Emulator + @firebase/rules-unit-testing
+      (test-emulator/, 프로젝트 ID demo-picgather). 규칙을 바꾸면 test-emulator도 같은 작업에서 고친다.
+    design_system: ""
+    location_of_truth:
+      - { category: Cloud Functions, path: src }
+      - { category: 계약 파서, path: src/contracts }
+      - { category: Firestore 보안 규칙, path: "../firestore.rules (backend/firestore.rules)" }
+
+contracts:
+  path: contracts
+  tag: "[Contracts]"
+  verify:
+    - npm run validate   # schemas/*.schema.json(JSON Schema 2020-12) + fixtures/<name>/ — ADR-0006
+
+default_impl_order: [contracts, server, app]
+
+extra_policies:
+  - policies/picgather-rules.yaml
+
+secret_patterns:
+  - "AIza"
+  - "-----BEGIN"
+  - "client_secret"
+  - "refresh_token"
+  - "google-services.json"
+  - "GoogleService-Info.plist"
+  - ".p8"
+  - ".p12"
+  - ".mobileprovision"
+  - ".env"
+  - ".jks"
+  - ".keystore"
+
+skip_patterns:
+  - "@Ignore"
+  - "@Disabled"
+  - "XCTSkip"
+  - ".skip("
+  - ".only("

@@ -1,0 +1,81 @@
+# PicGather 고유 정책 — project.yaml의 extra_policies로 모든 stage가 읽는다.
+# 공통 원칙(ai-behavior.yaml)과 gate(gates.yaml)에 더해 적용된다. 형식은 공통 파일과 같다.
+
+principles:
+
+  byoc_and_photo_privacy:
+    id: picgather.byoc_and_photo_privacy
+    summary: 서버는 메타데이터만 다룬다. 사진 원본은 클라이언트가 사용자 클라우드로 직접 보낸다 (ADR-0001, ADR-0004).
+    rules:
+      - 서버(Firebase)에 사진 원본·썸네일·위치 정보를 저장하지 않는다.
+      - 토큰은 Android Keystore / iOS Keychain 기반 저장소에만 둔다.
+      - 테스트 fixture에 실사진·실제 EXIF(위치 포함)를 쓰지 않는다.
+    anti_patterns:
+      - Firestore 문서에 썸네일 base64나 GPS 좌표를 넣음.
+      - Log.d로 access token 출력.
+
+  icloud_public_api_only:
+    id: picgather.icloud_public_api_only
+    summary: iCloud 사진은 iOS 동반 앱의 PHPhotoLibrary로만 넣는다. icloud.com 비공개 API는 사용 금지 (ADR-0002).
+    rules:
+      - iCloud 관련 AC는 [iOS-only]이며 PhotoKit(PHPhotoLibrary)으로만 구현한다.
+      - PhotoKit은 프로토콜로 감싸 테스트에서 Fake로 대체한다.
+    anti_patterns:
+      - Android나 서버에서 iCloud 웹 엔드포인트를 호출.
+
+  cloud_provider_scope:
+    id: picgather.cloud_provider_scope
+    summary: 클라우드별 범위·쿼터·심사 요건은 docs/providers/를 따른다.
+    rules:
+      - Google Drive는 drive.file 범위만 쓴다 (ADR-0003). 범위를 넓히려면 새 ADR이 필요하다.
+      - 새 provider를 붙이면 docs/providers/<name>.md에 정책 근거와 확인일을 먼저 기록한다.
+    anti_patterns:
+      - 편하다는 이유로 전체 Drive 범위 요청.
+
+  contracts_json_schema:
+    id: picgather.contracts_json_schema
+    summary: 플랫폼 간 데이터 형식은 contracts/의 JSON Schema + fixture가 단일 출처다 (ADR-0006).
+    rules:
+      - 스키마는 contracts/schemas/<name>.schema.json (JSON Schema 2020-12), 예시 데이터는 contracts/fixtures/<name>/.
+      - fixture 없는 스키마는 npm run validate에서 실패한다. 스키마를 추가하면 fixture도 같이 추가한다.
+      - Android(kotlinx.serialization), iOS(Codable), Backend(functions/src/contracts 수동 파서)는 같은 fixture로 왕복 테스트를 둔다.
+    anti_patterns:
+      - Android와 iOS가 같은 데이터 형식을 각자 정의.
+      - 하나의 테스트에서 Android 앱과 실제 Firebase를 함께 사용.
+
+# 20-grill에서 해당하면 함께 확인할 PicGather 고유 질문
+grill_prompts:
+  business:
+    - "요금제: 이 기능은 Free/Pro 중 어디에 속합니까?"
+  technical:
+    - "권한: Android 14 선택 사진 접근, iOS limited 사진 접근 처리"
+    - "미디어: HEIC/JPEG/동영상/모션포토, 원본 보존, 해시(SHA-256) 계산 시점, 대용량 파일"
+    - "데이터: Firestore 문서 구조, 로컬 DB(Room / SwiftData) 스키마, 동기화 상태 전이"
+    - "백그라운드: WorkManager 제약(Wi-Fi·충전), BGTask identifier, 무음 푸시"
+
+# 10-codebase-understanding Phase B에서 먼저 볼 설정 파일
+codebase_hints:
+  build: [android/gradle/libs.versions.toml, android/settings.gradle.kts, android/build.gradle.kts, ios/PicGatherKit/Package.swift, ios/project.yml, backend/functions/package.json]
+  lint: [android/config/detekt/detekt.yml, .editorconfig, ios/.swiftlint.yml, backend/functions/eslint.config.*]
+  test: [android/core/testing/, backend/firebase.json, backend/firestore.rules]
+  backend_summary: "backend는 Firestore 컬렉션, 보안 규칙(backend/firestore.rules), Functions 트리거를 codebase-summary.md에 기록한다"
+  secrets: [android/local.properties, iOS xcconfig, google-services.json, GoogleService-Info.plist]
+
+deterministic_gates:
+  - id: picgather.no_photo_data_on_server
+    stage: 40
+    description: 변경분이 서버(backend/, Firestore 스키마)에 사진 원본·썸네일·위치 정보를 저장하지 않아야 한다.
+  - id: picgather.no_private_icloud_api
+    stage: 40
+    description: 변경분에 icloud.com 비공개 엔드포인트 호출이 없어야 한다.
+  - id: picgather.ios_app_tests_unrun_is_uncovered
+    stage: 40
+    description: ios/scripts/check.sh 출력에 "APP TESTS WERE NOT RUN" 경고가 있으면 iOS 앱 타깃 테스트에 기대는 AC는 미커버로 처리한다 (verify.ac_coverage_complete 실패).
+  - id: picgather.contract_fixture_per_schema
+    stage: 40
+    description: 추가·변경된 contracts 스키마마다 fixture가 있고 npm run validate가 통과해야 한다.
+
+advisory_gates:
+  - id: picgather.provider_doc_updated
+    stage: 10
+    description: external_apis 재확인 결과가 docs/providers/와 다르면 후속 제안에 적었는가.

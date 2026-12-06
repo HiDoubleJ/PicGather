@@ -19,11 +19,11 @@
 
 ## 플랫폼 / 외부 의존성
 
-- 대상 플랫폼: Android / iOS / Backend
-- 사용하는 외부 API: (예: Google Drive drive.file)
-- 필요한 권한: (예: READ_MEDIA_IMAGES, 사진 보관함 추가 권한)
-- 요금제: Free / Pro / 무관
+- 대상 플랫폼: (ai-sdlc/project.yaml의 platforms 중)
+- 사용하는 외부 API: (예: Google Drive drive.file / 없음)
+- 필요한 권한: (예: READ_MEDIA_IMAGES / 없음)
+- 기타 정책: (요금제, 지역 제한 등 / 없음)
 
 ## 참고사항
 
-(관련 ADR, contracts 스키마, 디자인 시안 등)
+(관련 ADR, 계약 정의, 디자인 시안, Phase 2 이전 작업이면 Phase 1 원본 위치 등)

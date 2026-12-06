@@ -1,40 +1,43 @@
 # 코드베이스 요약
 
 > 생성: stage 10 · 소비: stage 20, 30, 40
+> 표의 열(플랫폼)은 workitem.yaml의 `target_repositories` role로 바꿔 쓴다.
+
+## 현재 Phase
+
+- Phase: (project.yaml `project.phase`)
+- 허용 범위: (예: Phase 1 — 순정 Android 단독, 로컬 저장만. 서버·DB 금지)
+- Phase 2 이전 작업이면 원본(Phase 1 `app/`) 기능 위치:
 
 ## AI 가이드 출처
 
-| 플랫폼 | 1차 출처 (CLAUDE.md 등) | 2차 출처 (docs/, adr/, providers/) | 코드 샘플링 (보충) | 신뢰도 |
+| 플랫폼 | 1차 출처 (CLAUDE.md 등) | 2차 출처 (docs/, adr/ 등) | 코드 샘플링 (보충) | 신뢰도 |
 |---|---|---|---|---|
-| android | | | | ✅ / ⚠️ |
+| `<role>` | | | | ✅ / ⚠️ |
 
 ## 프로젝트 문서 요약
 
+- **상위 공통 하네스**: (`../CLAUDE.md` 중 이번 작업과 관련된 규칙)
 - **유효한 ADR**: (번호 — 한 줄 요약)
-- **개발 지침 관련 장**: (DEVELOPMENT_GUIDE.md에서 이번 작업과 관련된 내용)
+- **개발 지침 관련 장**: (`docs.guide`에서 이번 작업과 관련된 내용)
 
 ## 플랫폼별 구조
 
-### android
+### `<role>`
 - 언어·주요 라이브러리 (버전) — 출처
 - 모듈 구조
-- 빌드/테스트/lint 명령
+- 빌드/테스트/lint 명령 (project.yaml `verify`와 차이가 있으면 표시)
 - 코드 스타일 (네이밍, 패키지, 에러 처리)
 - 테스트 인프라 (프레임워크, Fake, fixture 위치)
-
-### ios
-(같은 항목)
-
-### backend
-(같은 항목 + Firestore 컬렉션, 보안 규칙, Functions 트리거)
+- (server면) DB 스키마·마이그레이션, API 엔드포인트, 인증 방식
 
 ## 플랫폼 제약
 
-| 항목 | android | ios |
-|---|---|---|
-| SDK / 배포 타깃 | minSdk / targetSdk / compileSdk | iOS 배포 타깃 |
-| 선언된 권한 | | |
-| 백그라운드 실행 | WorkManager 제약 | BGTask / 푸시 |
+| 항목 | `<role>` |
+|---|---|
+| SDK / 런타임 버전 | |
+| 선언된 권한 | |
+| 백그라운드 실행 | |
 
 ## 공통 코드 / 재사용 자산
 
@@ -45,23 +48,17 @@
 ### Location-of-Truth 매핑
 | 플랫폼 | 카테고리 | 표준 위치 | 새 코드 작성 규칙 |
 |---|---|---|---|
-| android | 도메인 모델 | `core/model` | |
-| android | 디자인 토큰·컴포넌트 | `core/designsystem` | |
-| android | 테스트 Fake·fixture | `core/testing` | |
-| android | 클라우드 어댑터 | `provider/<name>` (인터페이스는 `provider/api`) | |
-| ios | 도메인 모델 | `PicGatherKit/Sources/PicGatherCore` | |
-| backend | Functions | `functions/src/` | |
-| 공통 | 플랫폼 간 데이터 형식 | `contracts/schemas` | 플랫폼별 정의 금지 |
+| 공통 | 플랫폼 간 데이터 형식 | (contracts.path, 없으면 "해당 없음") | 플랫폼별 정의 금지 |
 
 ## 디자인 시스템
 
 | 플랫폼 | 컴포넌트 | 토큰 (색상·간격·타이포) | 정의 파일 |
 |---|---|---|---|
 
-## Contracts ↔ 모델 매핑
+## 계약 ↔ 모델 매핑 (계약이 있을 때)
 
-| 스키마 | android | ios | backend | fixture 왕복 테스트 |
-|---|---|---|---|---|
+| 계약 항목 | `<role>` | `<role>` | fixture 왕복 테스트 |
+|---|---|---|---|
 
 ## 외부 API 정책 재확인
 
@@ -72,4 +69,4 @@
 (설정 파일 위치, gitignore 대상)
 
 ## 후속 제안
-(문서 갱신 필요, 발견한 문제 — 이번 작업에서는 수정하지 않음)
+(문서 갱신 필요, 발견한 문제, Phase 전환 검토 제안 — 이번 작업에서는 수정하지 않음)

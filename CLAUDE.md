@@ -1,3 +1,5 @@
+@../CLAUDE.md
+
 # CLAUDE.md — PicGather
 
 ## 프로젝트
@@ -7,10 +9,10 @@ iCloud 사진은 iOS 동반 앱의 `PHPhotoLibrary`로만 넣는다. icloud.com 
 
 상세: `docs/DEVELOPMENT_GUIDE.md` · 결정 기록: `docs/adr/` · 클라우드별 정책: `docs/providers/`
 
-## 상위 폴더(04.AppProject) 공통 규칙과의 관계
-이 프로젝트는 `03.AndroidProject`에서 시작해 옮겨 온 **기존 프로젝트**다. 상위 `../CLAUDE.md`(04.AppProject 공통 하네스)는 자동으로 함께 읽히지만, 그 문서의 적용 범위에 따라 다음처럼 적용한다.
-- **적용하지 않음**: 2-Phase 흐름(순정 Android 프로토타입 → React + Spring Boot + PostgreSQL), 폴더 구성(`app/`, `react-app/`, `server/`, `api/`), "새 프로젝트 시작하는 법". 이 프로젝트의 구조·기술 스택·개발 프로세스는 이 문서, `docs/`, `ai-sdlc/` 하네스가 기준이다.
-- **함께 따름**: 상위 문서의 "공통 개발 원칙" (하드코딩·비밀키 커밋 금지, 범위 밖 개발 금지, 에러 숨기지 않기, 라이브러리 임의 추가 금지, 큰 파일 분리 검토, 작은 단위 진행).
+## 상위 폴더(04.AppProject) 공통 하네스와의 관계
+맨 위 `@../CLAUDE.md`로 상위 공통 하네스를 불러온다. 이 프로젝트는 옮겨 온 기존 프로젝트라 다음처럼 적용한다 (ADR-0007).
+- **따름**: "공통 개발 원칙"(하드코딩·비밀키 커밋 금지, 범위 밖 개발 금지, 에러 숨기지 않기, 라이브러리 임의 추가 금지, 큰 파일 분리 검토, 작은 단위 진행), "AI-SDLC 개발 프로세스".
+- **적용하지 않음 (`phase: exempt`)**: 2-Phase 흐름(순정 Android → React + Spring Boot + PostgreSQL), 상위 폴더 구성(`app/`, `react-app/`, `server/`, `api/`), "새 프로젝트 시작하는 법". 구조·기술 스택은 `docs/adr/`와 `docs/DEVELOPMENT_GUIDE.md`가 기준이다. `contracts/`가 상위의 `api/`, `backend/`가 `server/` 역할을 한다.
 - 두 문서가 충돌하면 이 문서가 우선한다.
 
 ## 현재 단계
@@ -27,9 +29,13 @@ M0 (모노레포·하네스 골격). 남은 확인 항목: `docs/TODO.md`. 다�
 
 ## 개발 프로세스
 - 기능 개발은 ai-sdlc 하네스로 진행한다: `ai-sdlc-create-workitem` → `prd.md` 작성 → `ai-sdlc-pipeline`.
-- 정책: `ai-sdlc/policies/ai-behavior.yaml`, `ai-sdlc/policies/gates.yaml`
+- 프로젝트 값: `ai-sdlc/project.yaml` (플랫폼, 검증 명령, 계약 위치, Phase 예외 범위)
+- 정책: 공통 `ai-sdlc/policies/ai-behavior.yaml`, `gates.yaml` + PicGather 고유 `ai-sdlc/policies/picgather-rules.yaml`
+- 공통 하네스 파일(`ai-sdlc/skills`, `templates`, 공통 정책 2개)은 여기서 직접 고치지 않는다. `../00.TEMPLATE/ai-sdlc/`에 먼저 반영한 뒤 공통 파일만 다시 복사한다 (명령: `ai-sdlc/README.md`).
 
 ## 검증 명령
+`ai-sdlc/project.yaml`의 `verify`와 같게 유지한다.
+
 | 플랫폼 | 명령 (각 디렉터리에서) |
 |---|---|
 | android | `./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug` (JDK 21 필요: `JAVA_HOME` = Android Studio JBR) |

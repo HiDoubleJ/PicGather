@@ -6,31 +6,20 @@
 
 ## 플랫폼별 검증 결과
 
-### android
-| 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
-|---|---|---|---|---|
-| lint·정적분석 | ./gradlew spotlessCheck detekt lintDebug | | | |
-| 단위·통합 테스트 | ./gradlew unitTest | | | N/N |
-| 빌드 (컴파일=타입체크) | ./gradlew assembleDebug | | | |
+(대상 플랫폼마다 한 절. 명령은 ai-sdlc/project.yaml의 `platforms[].verify` — 루트 CLAUDE.md와 다르면 CLAUDE.md 기준, 차이를 비고에 기록)
 
-### ios
+### `<role>` (`<path>`)
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
 |---|---|---|---|---|
-| lint·패키지 테스트·앱 시뮬레이터 테스트 | ./scripts/check.sh | | | 시뮬레이터 없으면 앱 테스트 미실행 경고 여부 기록 |
+| lint·정적분석 | | | | |
+| 컴파일·타입체크 | | | | |
+| 단위·통합 테스트 | | | | N/N |
+| 빌드 | | | | |
 
-### backend
+### 계약 (계약이 있을 때)
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
 |---|---|---|---|---|
-| lint | npm run lint | | | |
-| 타입체크 | npm run typecheck | | | |
-| 테스트 | npm test | | | |
-| 빌드 | npm run build | | | |
-| 보안 규칙 (Emulator) | npm run test:emulator | | | N/N |
-
-### contracts
-| 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
-|---|---|---|---|---|
-| 스키마·fixture | npm run validate | | | |
+| 계약·fixture | | | | |
 
 ## AC 커버리지
 
@@ -43,6 +32,8 @@
 - skip 검사: PASS / FAIL
 - 디자인 시스템: (경고)
 - 권한 일치: (경고)
+- Phase 범위: (경고)
+- extra_policies: (항목별 결과)
 
 ## Diagnose 수정 이력
 

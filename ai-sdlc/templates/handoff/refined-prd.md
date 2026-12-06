@@ -4,6 +4,11 @@
 
 ## 목표
 
+## Phase 범위 확인
+
+- 현재 Phase:
+- 범위 밖으로 판단해 제외한 요구: (없으면 "없음". 있으면 OOS 또는 "Phase 전환 검토"로 기록)
+
 ## 범위 (In Scope)
 
 ## 범위 외 (Out of Scope)
@@ -13,20 +18,25 @@
 ## Acceptance Criteria
 
 - AC-1: ... `[Contracts]`
-- AC-2: ... `[Backend-only]`
-- AC-3: ... `[Android-only]`
-- AC-4: ... `[iOS-only]`
+- AC-2: ... `[Android-only]`
 
-(각 AC는 기술 결정이 반영된 구체적 수준이어야 한다.)
+(태그는 ai-sdlc/project.yaml의 `platforms[].tag`, `contracts.tag`만 쓴다. 각 AC는 기술 결정이 반영된 구체적 수준이어야 한다.)
 
 ## 기술 의사결정
 
 | 항목 | 결정 | 근거 (기존 패턴 / ADR / 사용자 응답) |
 |---|---|---|
 
-## 계약(Contracts) 변경
+### 승인된 신규 의존성
 
-| 스키마 파일 | 변경 내용 | 버전 | fixture |
+| 라이브러리 | 버전 | 필요성 | 검토한 대안 |
+|---|---|---|---|
+
+(없으면 "없음". 여기 없는 의존성은 stage 30에서 추가하지 않는다.)
+
+## 계약 변경
+
+| 계약 파일 | 변경 내용 | 버전 | fixture |
 |---|---|---|---|
 
 ## 권한·플랫폼 제약
@@ -40,7 +50,7 @@
 
 ## 플랫폼 간 연동 검증 (OOS)
 
-- OOS-N: "AC-X(Android) + AC-Y(iOS) 실연동은 수동 QA 범위"
+- OOS-N: "AC-X + AC-Y 실연동은 수동 QA 범위"
 
 ## 구현 순서
 

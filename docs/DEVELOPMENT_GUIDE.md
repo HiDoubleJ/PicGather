@@ -78,6 +78,7 @@
 | ADR-0004 | 제어 서버는 Firebase(Auth, Firestore, FCM, Cloud Functions/TypeScript) | 1인 개발, 운영 부담 최소화 |
 | ADR-0005 | 모노레포(`android/`, `ios/`, `backend/`, `contracts/`) | 플랫폼 간 계약(contracts)을 한 커밋에서 관리 |
 | ADR-0006 | 플랫폼 간 데이터 계약은 `contracts/`의 JSON Schema가 단일 출처(source of truth) | cross-boundary 중복 방지 |
+| ADR-0007 | 상위 `04.AppProject` 공통 하네스의 2-Phase 흐름은 적용하지 않음 (`phase: exempt`). 공통 개발 원칙·AI-SDLC 프로세스는 따름 | iOS 네이티브(ADR-0002)·Firebase(ADR-0004)가 처음부터 필요 |
 
 ---
 
@@ -122,7 +123,7 @@ PicGather/
 │   └── scripts/check.sh      # iOS 검증 스크립트
 ├── backend/                  # Firebase 설정·Firestore 규칙
 │   └── functions/            # Cloud Functions (TypeScript)
-├── ai-sdlc/                  # 개발 하네스 (7장)
+├── ai-sdlc/                  # 개발 하네스 (7장). 공통 파일 + project.yaml + policies/picgather-rules.yaml
 └── .claude/skills/           # 하네스 진입점 skill 2개 (ai-sdlc/skills로의 심볼릭 링크)
 ```
 
@@ -270,7 +271,13 @@ cd android && ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug
 ## 7. 개발 프로세스 (ai-sdlc 하네스)
 
 기능 개발은 `ai-sdlc/` 하네스로 진행합니다. 사람이 쓰는 문서는 PRD 하나이고, 사람이 개입하는 구간은 Grill(질의응답)뿐입니다.
-지시문·정책·템플릿의 원문은 `ai-sdlc/` 아래 파일이 기준입니다 (`ai-sdlc/README.md`).
+하네스는 `04.AppProject` 공통 하네스(`../00.TEMPLATE/ai-sdlc/`, 규칙 요약은 `../CLAUDE.md` "AI-SDLC 개발 프로세스")를 복사해 쓰고, PicGather 고유 값만 따로 둡니다 (ADR-0007).
+
+| 파일 | 내용 | 여기서 수정 |
+|---|---|---|
+| `ai-sdlc/skills/`, `templates/`, `policies/ai-behavior.yaml`, `policies/gates.yaml` | 공통 지시문·원칙·gate·템플릿 | 하지 않음. 공통 원본에 먼저 반영 후 복사 (`ai-sdlc/README.md`) |
+| `ai-sdlc/project.yaml` | 플랫폼(android, ios, backend)별 경로·태그·검증 명령·테스트 도구·디자인 시스템·Location-of-Truth, `contracts/`, Phase 예외 범위 | 함 |
+| `ai-sdlc/policies/picgather-rules.yaml` | BYOC·사진 개인정보, iCloud 공개 API만, Drive 범위, contracts JSON Schema, Grill 추가 질문(요금제·미디어 등), PicGather 전용 gate | 함 |
 
 ### 7.1 흐름
 
@@ -309,8 +316,9 @@ cd android && ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug
 | 플랫폼 분리 | 두 플랫폼 이상이 관여하면 계약 AC를 먼저 만들고 플랫폼별 AC로 나눔. 실연동·실기기 확인은 `OOS-*`(수동 QA) |
 | 구현 순서 | 기본 `[Contracts]` → `[Backend-only]` → 앱 |
 | Search-Before-Create | 새 코드 작성 전 카탈로그 → 같은 플랫폼 → 다른 플랫폼·contracts 검색. 결과를 impl-report.md에 기록 |
-| 차단 기준 | `ai-sdlc/policies/gates.yaml` (deterministic = 차단, advisory = 경고) |
-| 행동 원칙 | `ai-sdlc/policies/ai-behavior.yaml` |
+| Phase 범위 | 2-Phase 대신 `project.yaml`의 `phase_exemption.scope`로 점검. 새 플랫폼·서버 스택 추가는 새 ADR 필요 |
+| 차단 기준 | `ai-sdlc/policies/gates.yaml` + `picgather-rules.yaml`의 gate (deterministic = 차단, advisory = 경고) |
+| 행동 원칙 | `ai-sdlc/policies/ai-behavior.yaml` + `picgather-rules.yaml` |
 | 커밋 | 파이프라인은 커밋하지 않음. 사용자가 요청할 때만 |
 
 ---

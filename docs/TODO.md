@@ -99,6 +99,6 @@ M0는 하네스 자체를 만드는 단계라서 파이프라인으로 진행하
 - [ ] 👤 `ai-sdlc-create-workitem`으로 생성 후 `prd.md` 작성 (OOS 포함)
 - [ ] 👤🤖 `ai-sdlc-pipeline` 실행 → Grill 답변 → 자동 진행
 - [ ] 🤖 결과 점검: stage별 handoff 문서 생성 여부, gate 판정이 맞는지, AskUserQuestion 배치(최대 4개)가 자연스러운지, 회귀 루프 동작
-- [ ] 🤖 문제점을 하네스 지시문·정책에 반영 (`ai-sdlc/skills`, `policies`)
+- [ ] 🤖 문제점을 하네스에 반영: 공통 사항은 `../00.TEMPLATE/ai-sdlc/`에 먼저 반영 후 공통 파일만 복사, PicGather 고유 사항은 `ai-sdlc/project.yaml`·`policies/picgather-rules.yaml` (ADR-0007)
 
 완료 기준: `verify-report.md`가 PASS이고, 하네스 개선 사항이 반영됨.

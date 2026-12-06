@@ -1,5 +1,6 @@
-# AI 행동 원칙
-# PicGather ai-sdlc 파이프라인의 모든 stage에 적용된다.
+# AI 행동 원칙 (공통)
+# 04.AppProject 아래 모든 프로젝트의 ai-sdlc 파이프라인 모든 stage에 적용된다.
+# 프로젝트 고유 원칙은 ai-sdlc/project.yaml의 extra_policies 파일에 같은 형식으로 추가한다.
 
 principles:
 
@@ -16,6 +17,21 @@ principles:
       - '"나중에 하겠다"며 AC를 미룸.'
       - AC의 의미를 축소 해석하여 쉬운 부분만 구현.
 
+  phase_awareness:
+    id: principle.phase_awareness
+    summary: 현재 Phase(project.yaml의 project.phase) 범위 안에서만 개발하고, Phase 전환은 사람이 결정한다.
+    rules:
+      - Phase 1에서는 서버·DB를 설계하거나 구현하지 않는다. 데이터는 로컬 저장(Room, DataStore, in-memory)으로 처리한다.
+      - Phase 범위를 넘는 요구는 20-grill에서 OOS 또는 "Phase 전환 검토"로 기록한다.
+      - Phase 전환 판단 기준(../CLAUDE.md)을 만족해 보여도 스스로 전환하지 않는다. 보고서에 제안만 한다.
+      - Phase 2 전환 작업은 기능 단위 workitem 하나씩 진행하고(workitem.yaml의 migration_source), Phase 1 app/의 동작을 회귀 비교 기준으로 삼는다.
+      - phase가 exempt이면 project.yaml의 phase_exemption(ADR과 scope)이 Phase 범위를 대신한다. 그 범위를 넘는 스택·플랫폼 추가는 새 ADR 없이 하지 않는다.
+      - workitem은 작게 쪼갠다. "모든 AC를 한 번에 구현"은 한 workitem 안의 규칙이고, 상위의 "작은 단위로 진행"은 workitem 크기로 지킨다.
+    anti_patterns:
+      - Phase 1 workitem에서 "나중에 필요하니까" 서버 API 클라이언트를 미리 작성.
+      - 여러 기능을 하나의 workitem으로 한꺼번에 Phase 2로 이전.
+      - Phase 2 전환 중 app/을 삭제.
+
   reuse_first:
     id: principle.reuse_first
     summary: 기존 자산을 반드시 먼저 찾고, 정당한 사유 없이 새로 만들지 않는다.
@@ -27,31 +43,33 @@ principles:
     anti_patterns:
       - 기존 Button이 있는데 MyButton을 새로 만듦.
       - 기존 color.primary가 있는데 새 파란색을 하드코딩.
-      - 기존 useAuth가 있는데 새 인증 훅을 작성.
+      - 기존 인증 헬퍼가 있는데 새 인증 코드를 작성.
 
   design_system_compliance:
     id: principle.design_system_compliance
-    summary: UI 구현은 core/designsystem(Compose)과 DesignSystem(SwiftUI)을 반드시 따른다.
+    summary: UI 구현은 project.yaml의 design_system(없으면 프레임워크 기본 테마)을 반드시 따른다.
     rules:
-      - MaterialTheme / DesignSystem 토큰 외의 색상·크기·폰트 하드코딩 금지.
+      - 테마·디자인 토큰 외의 색상·크기·폰트 하드코딩 금지.
       - 기존 컴포넌트의 파라미터로 해결 가능하면 새 컴포넌트 금지.
       - 화면 구조는 기존 Scaffold / 레이아웃 패턴을 따른다.
       - 새 컴포넌트·토큰은 impl-report.md에 정당화를 기록.
     anti_patterns:
       - Color(0xFF3B82F6)나 16.dp를 화면 코드에 직접 작성.
-      - 기존 PgButton이 있는데 새 버튼 Composable 작성.
+      - 기존 공통 버튼이 있는데 새 버튼 컴포넌트 작성.
       - SwiftUI에서 Color.blue, .padding(16) 같은 값을 직접 사용.
+      - "React에서 style={{ color: '#3B82F6' }} 같은 인라인 값 사용."
+
   respect_project_docs:
     id: principle.respect_project_docs
-    summary: 각 프로젝트 루트의 문서(docs/, CONTEXT.md, ADR, README)를 반드시 확인하고 존중한다.
+    summary: 프로젝트 루트의 문서(CLAUDE.md, docs/, ADR, README)와 상위 공통 하네스를 반드시 확인하고 존중한다.
     rules:
       - 10-codebase-understanding에서 프로젝트 문서를 먼저 읽는다.
       - ADR의 결정사항은 명시적 사유 없이 위반하지 않는다.
-      - CONTEXT.md의 도메인 용어를 코드에서 일관되게 사용한다.
+      - 도메인 용어 문서가 있으면 코드에서 일관되게 사용한다.
       - README의 설정/실행 방법을 따른다.
     anti_patterns:
-      - ADR-0003에서 drive.file로 정했는데 전체 Drive 범위를 요청.
-      - CONTEXT.md에 정의된 용어와 다른 이름 사용.
+      - ADR에서 최소 권한 범위로 정했는데 더 넓은 범위를 요청.
+      - 정의된 도메인 용어와 다른 이름 사용.
       - 프로젝트 문서를 읽지 않고 구현 시작.
 
   match_code_style:
@@ -70,17 +88,18 @@ principles:
 
   cross_platform_separation:
     id: principle.cross_platform_separation
-    summary: 여러 플랫폼이 관여하는 AC는 계약(contracts) AC + 플랫폼별 AC로 나눈다.
+    summary: 여러 플랫폼이 관여하는 AC는 계약 AC + 플랫폼별 AC로 나눈다.
     rules:
       - 각 AC에 대해 "한 플랫폼에서 독립 검증 가능한가?"를 판단한다.
-      - 불가능하면 [Contracts] AC + [Android-only]/[iOS-only]/[Backend-only] AC로 분리한다.
-      - 계약은 contracts/의 JSON Schema + fixture가 단일 출처다 (ADR-0006).
-      - Android 테스트는 JVM·Robolectric·MockWebServer, iOS는 URLProtocol stub·Fake, Backend는 Vitest·Emulator만 사용한다.
+      - 불가능하면 계약 AC(contracts.tag) + 플랫폼별 AC(platforms[].tag)로 분리한다.
+      - 계약은 project.yaml의 contracts.path가 단일 출처다 (Phase 2 예: api/ OpenAPI).
+      - 각 플랫폼 테스트는 project.yaml의 test_tools에 적힌 대역(Fake, stub, MockWebServer, Emulator 등)만 사용한다.
       - 실기기·실연동 검증은 OOS-*로 기록하고 수동 QA로 넘긴다.
     anti_patterns:
-      - 하나의 테스트에서 Android 앱과 실제 Firebase를 함께 사용.
-      - Android와 iOS가 같은 데이터 형식을 각자 정의.
+      - 하나의 테스트에서 앱과 실제 서버를 함께 사용.
+      - 두 플랫폼이 같은 데이터 형식을 각자 정의.
       - 플랫폼 간 연동 확인을 OOS로 기록하지 않고 건너뜀.
+
   tdd_vertical_slice:
     id: principle.tdd_vertical_slice
     summary: TDD는 vertical slice로 진행한다. 테스트 일괄 작성 후 구현 일괄 작성 금지.
@@ -101,10 +120,31 @@ principles:
       - 인접 코드의 스타일, 주석, 포맷을 개선하지 않는다.
       - 관련 없는 버그를 발견하면 기록만 하고 수정하지 않는다.
       - 내가 만든 변경으로 인해 불필요해진 코드만 제거한다.
+      - 내가 바꾼 파일이 대략 300줄을 넘으면 책임 단위 분리를 impl-report.md "공통화 후보 제안"에 제안한다 (이번 범위에서 직접 쪼개지 않는다).
     anti_patterns:
       - 기능 구현 중 주변 코드 리팩토링.
       - 관련 없는 dead code 삭제.
       - 개인 선호에 따른 스타일 변경.
+
+  no_silent_errors:
+    id: principle.no_silent_errors
+    summary: 에러를 조용히 숨기지 않는다.
+    rules:
+      - 빈 catch를 쓰지 않는다.
+      - 실패를 성공으로 둔갑시키는 처리(기본값 반환, 무조건 true)를 하지 않는다.
+      - 에러는 기존 에러 처리 패턴으로 전파하거나 사용자에게 보여 준다.
+    anti_patterns:
+      - catch (e: Exception) {} 로 예외를 삼킴.
+      - 네트워크 실패 시 빈 목록을 "성공"으로 반환.
+
+  no_unapproved_dependencies:
+    id: principle.no_unapproved_dependencies
+    summary: 라이브러리·프레임워크를 임의로 추가하지 않는다.
+    rules:
+      - refined-prd.md의 기술 의사결정에 승인된 의존성만 추가한다.
+      - 필요하면 20-grill에서 필요성과 대안을 설명하고 승인받는다. 30·40에서 필요해지면 blocked로 기록한다.
+    anti_patterns:
+      - 구현 편의를 위해 유틸 라이브러리를 조용히 추가.
 
   autonomous_execution:
     id: principle.autonomous_execution
@@ -124,22 +164,22 @@ principles:
     summary: |
       코드 중복을 명시적 절차로 방지한다. reuse_first가 "있으면 쓰라"는 정성적 원칙이라면,
       이 원칙은 새 코드를 작성하기 직전 강제로 거치는 search → judge → record 절차다.
-      모노레포의 플랫폼(android/ios/backend) + contracts 간에 적용한다.
+      project.yaml의 플랫폼들과 계약(contracts.path) 사이에 적용한다.
     rules:
       - id: search_before_create
         text: |
           새 함수 / 훅 / 컴포넌트 / 유틸 / 타입 / 상수 / 에러 클래스 / 검증 로직을 작성하기 직전,
           반드시 다음 순서대로 검색을 수행한다:
           (1) codebase-summary.md의 "공통 자산" / "컴포넌트 인벤토리" 섹션 재확인
-          (2) 같은 저장소 grep / ast-grep (이름 + 시그니처 + 기능 키워드)
-          (3) 다른 플랫폼 디렉터리와 contracts/도 동일하게 검색
+          (2) 같은 플랫폼 grep / ast-grep (이름 + 시그니처 + 기능 키워드)
+          (3) 다른 플랫폼 디렉터리와 계약 위치도 동일하게 검색
           (4) 발견 → 재사용 또는 import. 발견 못함 → 다음 룰로.
         enforcement: mandatory
       - id: cross_repo_search
         text: |
-          Android/iOS/Backend 중 다른 플랫폼에 동일한 의도의 코드가 이미 있을 수 있다.
-          특히 데이터 형식 / 에러 코드 / 상수 / 해시·검증 규칙은 반드시 모든 대상 플랫폼과 contracts/를 검색한다.
-          단, 분리된 저장소에서 즉시 import 불가능한 경우라도 "양쪽에 동일 코드 존재" 사실을
+          다른 플랫폼에 동일한 의도의 코드가 이미 있을 수 있다.
+          특히 데이터 형식 / 에러 코드 / 상수 / 해시·검증 규칙은 반드시 모든 대상 플랫폼과 계약을 검색한다.
+          즉시 import 불가능한 경우라도 "양쪽에 동일 코드 존재" 사실을
           impl-report.md에 기록하고 향후 공통화 후보로 표시.
         enforcement: mandatory
       - id: shared_candidate_check
@@ -148,14 +188,13 @@ principles:
           (a) 동일/유사 코드가 다른 곳에 이미 2회 이상 등장 (이번이 3번째 = rule-of-three)
           (b) 여러 플랫폼에 동일 의도로 등장 (cross-boundary)
           (c) 도메인이 아닌 인프라 성격 (validation, formatting, error class 등)
-          (d) 외부 계약 (contracts 스키마, 에러 코드, 푸시 payload)
+          (d) 외부 계약 (API 스키마, 에러 코드, 푸시 payload)
           공통화 후보는 impl-report.md의 "공통화 후보 제안" 섹션에 기록.
           단, 이번 작업 범위 내에서 즉시 공통화하지는 않는다 (별도 작업으로 분리).
         enforcement: mandatory
       - id: existing_shared_location
         text: |
           새 공통 코드를 만들어야 한다면, codebase-summary.md의 location-of-truth 매핑을 따른다.
-          예: "검증 함수는 src/utils/validation.ts에 모음" → 새 검증 함수도 그 위치에.
           매핑이 없는 카테고리라면 impl-report.md에 새 위치를 명시.
         enforcement: mandatory
       - id: document_search_and_decision
@@ -168,35 +207,34 @@ principles:
         text: |
           공통화 후보임에도 의도적으로 중복으로 둔 경우, 코드에 한 줄 주석을 추가한다:
           `// SHARED-CANDIDATE: <카테고리>. 사유: <왜 지금 공통화 안 하는지>.`
-          예: `// SHARED-CANDIDATE: contract. 사유: iOS 모델과 동일 개념, M3에서 contracts 스키마로 승격 예정.`
         enforcement: advisory
     anti_patterns:
       - 기존 validateEmail이 있는데 새 validate 함수를 작성.
-      - contracts에 스키마가 있는데 플랫폼에서 별도 필드 규칙을 하드코딩 (source-of-truth 불일치).
+      - 계약에 스키마가 있는데 플랫폼에서 별도 필드 규칙을 하드코딩 (source-of-truth 불일치).
       - 헬퍼 함수를 inline으로 매번 다시 작성 (DRY 위반).
       - 새 컴포넌트 / 훅 / 유틸을 만들면서 공통화 후보 검토를 건너뜀.
       - 검색 절차 없이 "어차피 없을 거 같다"며 새로 작성.
-      - 다른 저장소에 동일 코드가 있는데 cross_repo_search를 생략.
 
   external_api_hygiene:
     id: principle.external_api_hygiene
-    summary: 외부 클라우드 API는 확인한 정책 범위 안에서만 쓰고, 테스트에서는 절대 실제로 호출하지 않는다.
+    summary: 외부 API는 확인한 정책 범위 안에서만 쓰고, 테스트에서는 절대 실제로 호출하지 않는다.
     rules:
-      - 최소 범위만 요청한다 (예: drive.file). 범위를 넓히려면 새 ADR이 필요하다.
-      - 쿼터 초과·429에 대한 지수 백오프를 기본으로 구현한다.
-      - 정책 근거와 확인일을 docs/providers/에 기록한다.
+      - 최소 범위(권한·scope)만 요청한다. 범위를 넓히려면 새 ADR이 필요하다.
+      - 외부 API 호출을 구현하는 AC에서는 쿼터 초과·429에 대한 지수 백오프를 기본 동작으로 포함한다 (Grill에서 AC에 명시).
+      - 정책 근거와 확인일을 project.yaml의 docs.external_api_policies_dir에 기록한다.
     anti_patterns:
-      - 편하다는 이유로 전체 Drive 범위 요청.
-      - 단위 테스트가 실제 Google API에 요청을 보냄.
+      - 편하다는 이유로 넓은 권한 범위 요청.
+      - 단위 테스트가 실제 외부 API에 요청을 보냄.
 
   privacy_and_secrets:
     id: principle.privacy_and_secrets
-    summary: 사진과 토큰은 사용자 자산이다.
+    summary: 사용자 데이터와 토큰은 사용자 자산이다. 비밀값은 코드와 저장소에 두지 않는다.
     rules:
-      - 비밀값·실사진·실계정을 커밋하거나 로그에 남기지 않는다 (마스킹 ***).
-      - 서버에는 사진 원본·썸네일·위치 정보를 저장하지 않는다 (ADR-0001).
-      - 토큰은 Android Keystore / iOS Keychain 기반 저장소에만 둔다.
+      - 비밀값·실사용자 데이터·실계정을 커밋하거나 로그에 남기지 않는다 (마스킹 ***).
+      - API 주소, 키, 매직 넘버는 설정/상수로 분리한다 (하드코딩 금지).
+      - 토큰은 플랫폼 보안 저장소(Android Keystore, iOS Keychain 등)에만 둔다.
       - 권한은 필요한 최소한만 선언한다.
     anti_patterns:
-      - Log.d로 access token 출력.
-      - 테스트 fixture에 실제 사진 EXIF(위치 포함) 사용.
+      - 로그로 access token 출력.
+      - 테스트 fixture에 실제 개인정보(위치 정보가 담긴 사진 등) 사용.
+      - API 키를 소스 코드 상수로 작성.
