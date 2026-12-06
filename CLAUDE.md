@@ -7,6 +7,12 @@ iCloud 사진은 iOS 동반 앱의 `PHPhotoLibrary`로만 넣는다. icloud.com 
 
 상세: `docs/DEVELOPMENT_GUIDE.md` · 결정 기록: `docs/adr/` · 클라우드별 정책: `docs/providers/`
 
+## 상위 폴더(04.AppProject) 공통 규칙과의 관계
+이 프로젝트는 `03.AndroidProject`에서 시작해 옮겨 온 **기존 프로젝트**다. 상위 `../CLAUDE.md`(04.AppProject 공통 하네스)는 자동으로 함께 읽히지만, 그 문서의 적용 범위에 따라 다음처럼 적용한다.
+- **적용하지 않음**: 2-Phase 흐름(순정 Android 프로토타입 → React + Spring Boot + PostgreSQL), 폴더 구성(`app/`, `react-app/`, `server/`, `api/`), "새 프로젝트 시작하는 법". 이 프로젝트의 구조·기술 스택·개발 프로세스는 이 문서, `docs/`, `ai-sdlc/` 하네스가 기준이다.
+- **함께 따름**: 상위 문서의 "공통 개발 원칙" (하드코딩·비밀키 커밋 금지, 범위 밖 개발 금지, 에러 숨기지 않기, 라이브러리 임의 추가 금지, 큰 파일 분리 검토, 작은 단위 진행).
+- 두 문서가 충돌하면 이 문서가 우선한다.
+
 ## 현재 단계
 M0 (모노레포·하네스 골격). 남은 확인 항목: `docs/TODO.md`. 다음: M1 `android-provider-abstraction`.
 

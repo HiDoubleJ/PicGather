@@ -12,7 +12,7 @@
 | 2 | ~~[4. detekt 동작 확인](#4-detekt-alpha--완료-2026-11-20)~~ ✅ | 완료 |
 | 3 | ~~[3. Firebase Emulator](#3-firebase-emulator-테스트--완료-2026-11-20)~~ ✅ | 완료 |
 | 4 | ~~[2. SwiftLint](#2-swiftlint--완료-2026-11-20)~~ ✅ | 완료 |
-| 5 | [1. Xcode · iOS 앱 타깃](#1-xcode--ios-앱-타깃--부분-완료-2026-11-20) 🔶 | 시뮬레이터 런타임 설치 후 앱 테스트만 남음 |
+| 5 | ~~[1. Xcode · iOS 앱 타깃](#1-xcode--ios-앱-타깃--완료-2026-11-21)~~ ✅ | 완료 |
 | 6 | [5. 하네스 실전 검증](#5-하네스-파이프라인-실전-검증) | 위 도구가 갖춰진 뒤 파이프라인을 한 번 끝까지 돌려 봄 |
 
 ---
@@ -22,9 +22,9 @@
 - [x] 👤 커밋 승인
 - [x] 🤖 `git add -A`로 86개 파일을 확인하고 첫 커밋 (비밀값과 무시 대상이 빠졌는지 다시 확인)
 
-## 1. Xcode · iOS 앱 타깃 — 🔶 부분 완료 (2026-11-20)
+## 1. Xcode · iOS 앱 타깃 — ✅ 완료 (2026-11-21)
 
-Xcode 27.2 설치됨. 앱 타깃을 만들고 시뮬레이터용 빌드까지 확인함. **시뮬레이터 런타임이 없어 앱 테스트는 아직 실행하지 않음.**
+Xcode 27.2, iOS 27.2 시뮬레이터 런타임 설치됨. 앱 테스트가 iPhone 18 Pro 시뮬레이터에서 실행·통과하고, 앱 화면도 확인함.
 
 **설치 (사용자)**
 - [x] 👤 Xcode 설치 (27.2)
@@ -33,7 +33,7 @@ Xcode 27.2 설치됨. 앱 타깃을 만들고 시뮬레이터용 빌드까지 �
   ```bash
   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
   ```
-- [ ] 👤 **iOS 시뮬레이터 런타임 설치** (약 8~10GB 예상, 디스크 여유 공간 확인 필요) — Xcode → Settings → Components, 또는:
+- [x] 👤 **iOS 시뮬레이터 런타임 설치** (2026-11-21, `xcodebuild -downloadPlatform iOS`) — Xcode → Settings → Components, 또는:
   ```bash
   xcodebuild -downloadPlatform iOS
   ```
@@ -41,12 +41,15 @@ Xcode 27.2 설치됨. 앱 타깃을 만들고 시뮬레이터용 빌드까지 �
 **앱 타깃 생성 (AI)**
 - [x] 🤖 프로젝트 생성 방식: XcodeGen 2.48 (`ios/project.yml`을 git으로 관리, `.xcodeproj`는 생성물로 git 제외)
 - [x] 🤖 `ios/PicGather/` 앱 타깃: 번들 ID `app.picgather`, iOS 17+, `PicGatherKit`(PicGatherCore, DesignSystem) 의존, `PGSpacing` 토큰을 쓰는 자리표시 화면
-- [x] 🤖 앱 스모크 테스트 1개 (`PicGather/Tests`, Swift Testing) — 컴파일 확인, **실행은 런타임 설치 후**
+- [x] 🤖 앱 스모크 테스트 1개 (`PicGather/Tests`, Swift Testing) — iPhone 18 Pro(iOS 27.2)에서 실행·통과
 - [x] 🤖 `ios/scripts/check.sh` 확장: xcodegen → `xcodebuild test`(시뮬레이터). 런타임이 없으면 컴파일만 하고 경고, Xcode가 없으면 패키지만 검증
 - [x] 🤖 문서 갱신: `CLAUDE.md`, `ios/README.md`, `DEVELOPMENT_GUIDE.md` 4장·6장·8장, `40-final-verify` 지시문, `verify-report.md` 템플릿
-- [ ] 🤖 런타임 설치 후: `ios/scripts/check.sh` 재실행 → 앱 테스트 실행·통과 확인, 시뮬레이터에서 앱 화면 확인
+- [x] 🤖 `ios/scripts/check.sh` 재실행 → 앱 테스트 실행·통과(테스트 결과 파일로 확인), 시뮬레이터에서 "PicGather 준비 중" 화면 확인
+- [x] 🤖 시뮬레이터 자동 선택을 번호가 붙은 iPhone(예: iPhone 18 Pro) 우선으로 변경 (목록 첫 기기가 특수 기종일 수 있음)
 
-완료 기준: `ios/scripts/check.sh`가 패키지 테스트와 앱 시뮬레이터 테스트를 모두 통과 → **런타임 설치 후 확인 필요**.
+완료 기준: `ios/scripts/check.sh`가 패키지 테스트와 앱 시뮬레이터 테스트를 모두 통과 → **충족**.
+
+참고: Claude Code의 iOS 시뮬레이터 패널은 시스템 개발자 디렉터리가 Xcode여야 동작합니다 (`sudo xcode-select -s ...`). 검증 스크립트는 이 설정 없이도 동작합니다.
 
 ## 2. SwiftLint — ✅ 완료 (2026-11-20)
 

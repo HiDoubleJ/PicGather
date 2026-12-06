@@ -42,8 +42,10 @@ if ! command -v xcodegen >/dev/null 2>&1; then
 fi
 xcodegen generate --quiet
 
-# 시뮬레이터: IOS_SIMULATOR 환경 변수 > 사용 가능한 첫 번째 iPhone
-sim="${IOS_SIMULATOR:-$(xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*' | sed 's/ *$//' || true)}"
+# 시뮬레이터: IOS_SIMULATOR 환경 변수 > 번호가 붙은 첫 번째 iPhone(예: iPhone 18 Pro) > 사용 가능한 첫 번째 iPhone
+available="$(xcrun simctl list devices available | grep -oE 'iPhone[^(]*' | sed 's/ *$//' || true)"
+sim="${IOS_SIMULATOR:-$(echo "$available" | grep -m1 -E '^iPhone [0-9]+' || echo "$available" | head -1)}"
+echo "iOS simulator: ${sim:-none}"
 common=(-project PicGather.xcodeproj -scheme PicGather -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO -quiet)
 if [[ -z "$sim" ]]; then
   # 런타임이 없으면 앱·테스트를 컴파일만 한다. 테스트는 실행되지 않으므로 경고를 남긴다.
