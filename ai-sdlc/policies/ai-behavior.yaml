@@ -207,6 +207,7 @@ principles:
         text: |
           공통화 후보임에도 의도적으로 중복으로 둔 경우, 코드에 한 줄 주석을 추가한다:
           `// SHARED-CANDIDATE: <카테고리>. 사유: <왜 지금 공통화 안 하는지>.`
+          해당 언어의 주석 문법을 쓰고, 선언의 doc comment 위에 둔다 (doc comment와 선언 사이 금지).
         enforcement: advisory
     anti_patterns:
       - 기존 validateEmail이 있는데 새 validate 함수를 작성.

@@ -51,15 +51,3 @@ public struct Device: Codable, Equatable, Sendable {
         createdAt = try container.decode(String.self, forKey: .createdAt)
     }
 }
-
-public enum ContractError: Error, Equatable {
-    case unknownField(String)
-    case unsupportedVersion(Int)
-}
-
-private struct AnyKey: CodingKey {
-    let stringValue: String
-    let intValue: Int? = nil
-    init?(stringValue: String) { self.stringValue = stringValue }
-    init?(intValue: Int) { nil }
-}

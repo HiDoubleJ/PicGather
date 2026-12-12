@@ -81,18 +81,22 @@ extra_policies:
   - policies/picgather-rules.yaml
 
 secret_patterns:
-  - "AIza"
-  - "-----BEGIN"
-  - "client_secret"
-  - "refresh_token"
-  - "google-services.json"
-  - "GoogleService-Info.plist"
-  - ".p8"
-  - ".p12"
-  - ".mobileprovision"
-  - ".env"
-  - ".jks"
-  - ".keystore"
+  # 파일 경로 glob 또는 파일 이름. 변경분(git diff + untracked)의 파일 경로와 대조한다.
+  file_names:
+    - "google-services.json"
+    - "GoogleService-Info.plist"
+    - "*.p8"
+    - "*.p12"
+    - "*.mobileprovision"
+    - ".env"
+    - "*.jks"
+    - "*.keystore"
+  # 내용 정규식 또는 문자열. 변경분 파일 내용과 대조한다.
+  content:
+    - "AIza"
+    - "-----BEGIN"
+    - "client_secret"
+    - "refresh_token"
 
 skip_patterns:
   - "@Ignore"

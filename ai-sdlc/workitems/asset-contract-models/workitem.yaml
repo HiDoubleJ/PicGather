@@ -1,0 +1,14 @@
+slug: asset-contract-models
+status: done                  # pending | in_progress | done | blocked
+blocked_reason: ""
+# 경로 기준: ai-sdlc/workitems/<slug>/
+# ai-sdlc-create-workitem이 ai-sdlc/project.yaml의 platforms 중 이번 작업 대상만 채운다.
+# 형식: - { path: ../../../<platforms[].path>, role: <platforms[].role> }
+target_repositories:
+  - { path: ../../../android, role: android }
+  - { path: ../../../ios, role: ios }
+  - { path: ../../../backend/functions, role: backend }
+contracts_path: ../../../contracts         # project.yaml의 contracts.path가 있으면 ../../../<contracts.path>
+external_apis: []          # 예: [google-drive] — stage 10에서 공식 문서 재확인 대상
+# Phase 2 이전(migration) 작업이면 Phase 1 원본 위치를 적는다 (예: ../../../app/src/main/java/.../note). 아니면 빈 문자열.
+migration_source: ""

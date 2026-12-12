@@ -13,7 +13,7 @@
 | 3 | ~~[3. Firebase Emulator](#3-firebase-emulator-테스트--완료-2026-11-20)~~ ✅ | 완료 |
 | 4 | ~~[2. SwiftLint](#2-swiftlint--완료-2026-11-20)~~ ✅ | 완료 |
 | 5 | ~~[1. Xcode · iOS 앱 타깃](#1-xcode--ios-앱-타깃--완료-2026-11-21)~~ ✅ | 완료 |
-| 6 | [5. 하네스 실전 검증](#5-하네스-파이프라인-실전-검증) | 위 도구가 갖춰진 뒤 파이프라인을 한 번 끝까지 돌려 봄 |
+| 6 | ~~[5. 하네스 실전 검증](#5-하네스-파이프라인-실전-검증--완료-2026-12-08)~~ ✅ | 완료 |
 
 ---
 
@@ -29,7 +29,7 @@ Xcode 27.2, iOS 27.2 시뮬레이터 런타임 설치됨. 앱 테스트가 iPhon
 **설치 (사용자)**
 - [x] 👤 Xcode 설치 (27.2)
 - [x] 👤 라이선스 동의 (확인됨)
-- [ ] 👤 (선택) 개발자 디렉터리를 Xcode로 전환. `check.sh`는 전환 없이도 Xcode를 자동으로 쓰지만, 터미널의 다른 도구와 맞추려면 권장 (비밀번호 필요)
+- [x] 👤 (선택) 개발자 디렉터리를 Xcode로 전환 (2026-12-08 확인: `xcode-select -p` = Xcode). `check.sh`는 전환 없이도 Xcode를 자동으로 쓰지만, 터미널의 다른 도구와 맞추려면 권장 (비밀번호 필요)
   ```bash
   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
   ```
@@ -84,6 +84,7 @@ Xcode 27.2, iOS 27.2 시뮬레이터 런타임 설치됨. 앱 테스트가 iPhon
   - 참고: `MagicNumber`는 기본 설정상 테스트 소스를 제외함 (테스트 소스는 `EmptyCatchBlock`으로 확인)
 - [x] 🤖 Compose 규칙 추가: `io.nlopez.compose.rules:detekt` 0.6.8 (detekt 2.0.0-alpha.6 기준 빌드) 적용. Composable의 modifier 누락, `remember` 없는 `mutableStateOf`를 잡는 것을 확인. 디자인 시스템 토큰용 `LocalPgSpacing`은 허용 목록에 등록
 - [ ] 🤖 정식 2.0.0이 나오면 `libs.versions.toml`의 `detekt`와 `composeRulesDetekt`를 함께 올리고 재검증 (M1 시작 때 한 번 확인)
+  - 2026-12-08 확인: 정식판 없음. 최신은 `2.0.0-alpha.7`, compose-rules `0.6.10`. 기준(정식판)에 따라 유지
 - [ ] 🤖 alpha가 깨지면 대안: 일시적으로 detekt를 빼고 Spotless(ktlint)와 Android Lint만 쓰기. 이 경우 ADR 작성과 gate 설명 수정 (현재는 불필요)
 
 관찰 사항 (후속 판단용):
@@ -91,14 +92,24 @@ Xcode 27.2, iOS 27.2 시뮬레이터 런타임 설치됨. 앱 테스트가 iPhon
 
 완료 기준: 일부러 넣은 위반을 detekt가 잡아냄 → **충족**.
 
-## 5. 하네스 파이프라인 실전 검증
+## 5. 하네스 파이프라인 실전 검증 — ✅ 완료 (2026-12-08)
 
 M0는 하네스 자체를 만드는 단계라서 파이프라인으로 진행하지 않았습니다. 작은 실제 작업으로 한 번 끝까지 돌려 봅니다.
 
-- [ ] 🤖 workitem 후보: **`asset-contract-models`** — Asset 스키마는 fixture가 있지만 Android/iOS/Backend 모델과 왕복 테스트가 아직 없음 (실제로 빠져 있는 부분)
-- [ ] 👤 `ai-sdlc-create-workitem`으로 생성 후 `prd.md` 작성 (OOS 포함)
-- [ ] 👤🤖 `ai-sdlc-pipeline` 실행 → Grill 답변 → 자동 진행
-- [ ] 🤖 결과 점검: stage별 handoff 문서 생성 여부, gate 판정이 맞는지, AskUserQuestion 배치(최대 4개)가 자연스러운지, 회귀 루프 동작
-- [ ] 🤖 문제점을 하네스에 반영: 공통 사항은 `../00.TEMPLATE/ai-sdlc/`에 먼저 반영 후 공통 파일만 복사, PicGather 고유 사항은 `ai-sdlc/project.yaml`·`policies/picgather-rules.yaml` (ADR-0007)
+- [x] 🤖 workitem: **`asset-contract-models`** — Asset 스키마는 fixture가 있지만 Android/iOS/Backend 모델과 왕복 테스트가 아직 없음 (실제로 빠져 있는 부분)
+- [x] 👤 `ai-sdlc-create-workitem`으로 생성 후 `prd.md` 작성 (사용자 요청으로 Claude가 초안 작성)
+- [x] 👤🤖 `ai-sdlc-pipeline` 실행 → Grill 답변(3회 배치, 질문 6개) → 자동 진행
+- [x] 🤖 결과 점검: stage별 handoff 문서 생성 여부, gate 판정이 맞는지, AskUserQuestion 배치(최대 4개)가 자연스러운지, 회귀 루프 동작
+- [x] 🤖 문제점을 하네스에 반영: 공통 사항은 `../00.TEMPLATE/ai-sdlc/`에 먼저 반영 후 공통 파일만 복사, PicGather 고유 사항은 `ai-sdlc/project.yaml`·`policies/picgather-rules.yaml` (ADR-0007)
 
-완료 기준: `verify-report.md`가 PASS이고, 하네스 개선 사항이 반영됨.
+완료 기준: `verify-report.md`가 PASS이고, 하네스 개선 사항이 반영됨 → **충족**.
+
+결과:
+- 4개 stage의 handoff 문서가 모두 생성됨. 회귀 없이 첫 실행에 PASS. 회귀 루프는 이번에 동작하지 않아 미검증
+- 구현: 계약 fixture 2개(HEIC, 2 GiB 초과 MP4), 세 플랫폼 `Asset` 모델과 왕복·거부 테스트 (`ai-sdlc/workitems/asset-contract-models/`)
+- 하네스 개선(공통, `00.TEMPLATE/ai-sdlc/`에 먼저 반영): 계약 AC의 RED 증거, 컴파일 실패는 RED 아님, 40은 코드를 고치지 않음, 빌드 캐시 무시 재실행, 변경분 범위(untracked 포함), `secret_patterns`를 파일명/내용으로 분리, impl-report 템플릿 표 정리 등
+
+후속 후보 (별도 workitem):
+- Device 모델 검사 수준을 Asset과 맞추기 (Android schemaVersion 미검사, iOS 공개 생성자 미검사)
+- `mediaType`↔`mimeType` 짝 검사를 스키마 v2에 넣을지 결정
+- `ios/scripts/check.sh`가 `xcodebuild -quiet`라 앱 테스트 개수가 로그에 남지 않음

@@ -46,7 +46,7 @@ subagent 프롬프트에 반드시 넣을 것:
 3. `status: in_progress`로 갱신.
 4. 10 실행 → 20 실행 → 30 실행 → 40 실행.
 5. verify-report.md가 PASS면 `status: done`.
-6. FAIL이면 실패 내역(verify-report.md)을 넘겨 30으로 회귀 → 40 재실행. 최대 3회.
+6. FAIL이면 실패 진단(verify-report.md)을 넘겨 30으로 회귀 → 40 재실행. 최대 3회. 40은 코드를 고치지 않으므로 수정은 항상 30에서 한다.
 7. 3회 후에도 FAIL이면 `status: blocked` + `blocked_reason`.
 8. 사용자에게 결과, 변경 파일, 수동 QA 필요 항목(OOS)을 보고한다. **커밋은 사용자가 요청할 때만** 한다.
 

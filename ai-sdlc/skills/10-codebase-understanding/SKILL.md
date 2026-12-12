@@ -14,7 +14,7 @@
 ## 핵심 원칙: 최소 코드, 최대 md
 1. markdown 문서를 먼저 읽는다.
 2. markdown으로 답을 얻은 정보는 코드로 다시 확인하지 않는다.
-3. 코드 샘플링은 markdown이 다루지 않는 항목에만 한다. **플랫폼당 최대 5개 파일, 파일당 100줄.**
+3. 코드 샘플링은 markdown이 다루지 않는 항목에만 한다. **플랫폼당 최대 5개 파일, 파일당 100줄.** 소스·테스트 코드 파일만 센다. 빌드 설정·매니페스트(예: `build.gradle.kts`, `Package.swift`, `package.json`)는 세지 않는다.
 4. 가이드와 코드가 명백히 모순될 때만 코드를 우선한다 (Phase D).
 
 ## Phase A — 문서 1차 수집 (가장 먼저)
@@ -42,8 +42,9 @@
 - [ ] 테스트 인프라 (프레임워크, Fake, fixture 위치 — `test_tools`와 대조)
 - [ ] **플랫폼 제약**: 대상 플랫폼의 SDK/런타임 버전(예: Android minSdk/targetSdk/compileSdk, iOS 배포 타깃, JDK·Node 버전), 선언된 권한(예: `AndroidManifest.xml`, `Info.plist` usage description)
 - [ ] **백그라운드 실행 방식**: 예) WorkManager 제약, BGTask identifier, 스케줄러, 푸시 설정 — 해당 없으면 "해당 없음"
+- [ ] **계약** (`contracts_path`가 있을 때): 스키마 목록, fixture 현황(스키마별 개수·위치), 검증 방식(`contracts.verify`가 무엇을 검사하는지 — 예: fixture 폴더의 파일은 모두 유효해야 하는지, 거부 사례 fixture를 지원하는지)
 - [ ] **계약 ↔ 플랫폼 모델 매핑** (`contracts_path`가 있을 때): 계약 항목별 각 플랫폼 대응 타입 위치
-- [ ] **외부 API 정책 재확인**: `external_apis`마다 **공식 문서를 웹에서 다시 확인**해 범위, 쿼터, 심사 요건, 확인일을 기록. 확인하지 못하면 "미확인"과 이유를 적는다. 바뀐 점이 있으면 `docs.external_api_policies_dir` 갱신을 "후속 제안"에 적는다 (직접 수정하지 않음).
+- [ ] **외부 API 정책 재확인**: `external_apis`마다 **공식 문서를 웹에서 다시 확인**해 범위, 쿼터, 심사 요건, 확인일을 기록. 확인하지 못하면 "미확인"과 이유를 적는다. `external_apis`가 비어 있으면 "없음"이라고 적는다. 바뀐 점이 있으면 `docs.external_api_policies_dir` 갱신을 "후속 제안"에 적는다 (직접 수정하지 않음).
 - [ ] 비밀값 관리 방식 (예: `local.properties`, xcconfig, `.env`, 서버 설정 파일 위치)
 - [ ] 금지 사항 / 안티패턴
 
@@ -62,6 +63,7 @@
 ## Phase C — 플랫폼 간 관계 (대상 플랫폼이 2개 이상이거나 `contracts_path`가 있을 때)
 - 계약과 각 플랫폼 모델이 같은 정의를 따르는지 (fixture 왕복 테스트 존재 여부)
 - 플랫폼 간에 같은 개념이 따로 정의된 곳 (cross-boundary 중복 후보)
+- 기존 코드를 고쳐야 일관성이 맞을 수 있는 지점(범위 밖 수정 후보, 예: 공통 타입이 다른 모델 파일 안에 있음, 플랫폼마다 검증 동작이 다름)은 "Grill 확인 필요"로 기록한다. 직접 판단하지 않는다.
 - Phase 2 이전 작업이면(`workitem.yaml`의 `migration_source`가 있으면): 원본(Phase 1 `app/`)의 해당 기능 위치와 동작 — 회귀 비교 기준으로 기록
 
 ## Phase D — 신뢰도 점검 (advisory)

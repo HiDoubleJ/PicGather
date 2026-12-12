@@ -6,7 +6,7 @@
 
 ## 플랫폼별 검증 결과
 
-(대상 플랫폼마다 한 절. 명령은 ai-sdlc/project.yaml의 `platforms[].verify` — 루트 CLAUDE.md와 다르면 CLAUDE.md 기준, 차이를 비고에 기록)
+(대상 플랫폼마다 한 절. 명령은 ai-sdlc/project.yaml의 `platforms[].verify` — 루트 CLAUDE.md와 다르면 CLAUDE.md 기준, 차이를 비고에 기록. 캐시로 건너뛴 task가 있으면 캐시 무시 옵션으로 다시 실행한 결과를 적는다)
 
 ### `<role>` (`<path>`)
 | 검증 항목 | 명령어 | Exit Code | 결과 | 비고 |
@@ -28,22 +28,17 @@
 
 ## 정책 점검
 
-- 비밀값 검사: PASS / FAIL (발견 위치)
+- 비밀값 검사: PASS / FAIL (file_names·content별 발견 위치. 대상 = git diff + untracked)
 - skip 검사: PASS / FAIL
 - 디자인 시스템: (경고)
 - 권한 일치: (경고)
 - Phase 범위: (경고)
 - extra_policies: (항목별 결과)
 
-## Diagnose 수정 이력
+## 실패 진단 (FAIL일 때 — 40은 수정하지 않고 30 회귀에 넘긴다)
 
-| 실패 항목 | 가설 | 수정 내용 | 결과 |
-|---|---|---|---|
-
-## 미해결 실패
-
-| 실패 항목 | 사유 | 시도 횟수 |
-|---|---|---|
+| 실패 항목 | 출력 요약 | 원인 가설 | 근거 (로그·파일 위치) | 30에서 고칠 지점 |
+|---|---|---|---|---|
 
 ## 수동 QA 필요 항목
 

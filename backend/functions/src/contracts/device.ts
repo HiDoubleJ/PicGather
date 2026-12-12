@@ -1,4 +1,6 @@
 // contracts/schemas/device.schema.json 의 TypeScript 표현 (ADR-0006: 스키마가 단일 출처)
+import { ContractError } from "./errors.js";
+
 export type Platform = "android" | "ios";
 
 export interface Device {
@@ -10,15 +12,10 @@ export interface Device {
   createdAt: string;
 }
 
-const DEVICE_ID = /^[A-Za-z0-9_-]{8,64}$/;
+export const DEVICE_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const KEYS = new Set(["schemaVersion", "deviceId", "platform", "displayName", "appVersion", "createdAt"]);
 
-export class ContractError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ContractError";
-  }
-}
+export { ContractError };
 
 export function parseDevice(input: unknown): Device {
   if (typeof input !== "object" || input === null) throw new ContractError("device must be an object");
