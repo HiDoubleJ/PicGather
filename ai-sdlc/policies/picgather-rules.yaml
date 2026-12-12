@@ -25,7 +25,7 @@ principles:
 
   cloud_provider_scope:
     id: picgather.cloud_provider_scope
-    summary: 클라우드별 범위·쿼터·심사 요건은 docs/providers/를 따른다.
+    summary: 중계지는 사용자 Google Drive 하나다 (ADR-0008). 범위·쿼터·심사 요건은 docs/providers/를 따른다. 보류한 클라우드(Google Photos, Dropbox, OneDrive, MYBOX)는 새 ADR 없이 추가하지 않는다.
     rules:
       - Google Drive는 drive.file 범위만 쓴다 (ADR-0003). 범위를 넓히려면 새 ADR이 필요하다.
       - 새 provider를 붙이면 docs/providers/<name>.md에 정책 근거와 확인일을 먼저 기록한다.

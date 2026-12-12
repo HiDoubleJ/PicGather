@@ -3,8 +3,9 @@
 # CLAUDE.md — PicGather
 
 ## 프로젝트
-Android ↔ iOS 사진 동기화 + 다중 클라우드 백업 앱 (앱 이름 PicGather — 사진을 모아(gather) 함께(together) 본다).
-구조: 제어 서버(Firebase, 메타데이터만) + BYOC(사진 원본은 클라이언트가 사용자 클라우드로 직접 전송).
+Android에서 찍은 사진을 iCloud 사진으로 모으는 앱 (앱 이름 PicGather — 사진을 모아(gather) 함께(together) 본다). 궁극적인 목적은 모든 사진을 iCloud 사진에서 관리하는 것 (ADR-0008).
+구조: 제어 서버(Firebase, 메타데이터만) + 사용자 Google Drive 중계(원본은 Android가 Drive에 올리고, iOS 앱이 받아 iCloud 사진에 저장한 뒤 Drive 사본을 지움).
+다중 클라우드 백업, 양방향 통합, 앨범 기능은 보류 (ADR-0008). 요청 없이 되살리지 않는다.
 iCloud 사진은 iOS 동반 앱의 `PHPhotoLibrary`로만 넣는다. icloud.com 비공개 API는 제품에서 사용 금지 (ADR-0002).
 
 상세: `docs/DEVELOPMENT_GUIDE.md` · 결정 기록: `docs/adr/` · 클라우드별 정책: `docs/providers/`
@@ -16,7 +17,7 @@ iCloud 사진은 iOS 동반 앱의 `PHPhotoLibrary`로만 넣는다. icloud.com 
 - 두 문서가 충돌하면 이 문서가 우선한다.
 
 ## 현재 단계
-M0 (모노레포·하네스 골격). 남은 확인 항목: `docs/TODO.md`. 다음: M1 `android-provider-abstraction`.
+M0 완료 (모노레포·하네스 골격, 하네스 실전 검증). 다음: M1 `android-gdrive-upload`. 착수 전 확인 항목: `docs/TODO.md`.
 
 ## 디렉터리
 | 경로 | 내용 |

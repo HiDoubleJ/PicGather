@@ -34,7 +34,7 @@ platforms:
       - { category: 도메인·계약 모델, path: core/model }
       - { category: 디자인 토큰·컴포넌트, path: core/designsystem }
       - { category: 테스트 Fake·fixture, path: core/testing }
-      - { category: 클라우드 어댑터, path: "provider/<name> (인터페이스는 provider/api)" }
+      - { category: Google Drive 중계, path: "provider/gdrive (다중 클라우드 공통 모듈 없음, ADR-0008)" }
       - { category: 로컬 DB·Repository, path: core/data (예정) }
       - { category: 미디어 스캔·해시·EXIF, path: core/media (예정) }
       - { category: 워커·업로드 큐, path: core/sync (예정) }

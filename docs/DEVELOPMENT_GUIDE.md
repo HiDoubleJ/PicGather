@@ -1,6 +1,6 @@
 # PicGather 개발 지침
 
-> Android ↔ iOS 사진 동기화 + 다중 클라우드 백업 앱
+> Android에서 찍은 사진을 iCloud 사진으로 모으는 앱 (범위: ADR-0008)
 > 앱 이름 **PicGather** — 사진을 모아(gather) 함께(together) 본다는 뜻.
 > 현재 단계: M0 완료 · 다음: M1
 
@@ -26,16 +26,17 @@
 
 | 단계 | 목표 |
 |---|---|
-| 1차 | Android에서 찍은 사진을 **iCloud 사진 보관함**에 자동으로 넣는다 |
-| 2차 | Google Drive / Google Photos / Dropbox / OneDrive / (조건부) 네이버 MYBOX로 백업 대상을 확장한다 |
-| 3차 | iOS와 Android에서 찍은 사진을 **한곳(사용자가 고른 클라우드)** 에 통합 보관한다 (양방향) |
-| 4차 | **앨범 기반 선택 백업**(정리한 사진만 올림)과 **날짜·위치 기반 자동 앨범 생성** |
+| 궁극적인 목적 | 모든 사진을 **iCloud 사진**에서 관리한다 |
+| 1차 | Android에서 찍은 사진을 **iCloud 사진 보관함**에 자동으로 넣는다. 중계지는 사용자 Google Drive이고, iCloud 저장을 확인하면 Drive 사본을 지운다 |
 | 수익화 | 기능 중심 구독 (Free / Pro) |
+
+다중 클라우드 백업, 양방향 통합 보관, 앨범 기반 기능은 **보류**했습니다 (ADR-0008, [5.1절](#51-보류한-기능-adr-0008)).
 
 ### 1.2 핵심 사실 (설계의 전제)
 
 - iCloud 사진에 사진을 넣는 공식 경로는 iOS/macOS의 `PHPhotoLibrary`뿐입니다. 그래서 **iOS 동반 앱이 필수**입니다.
 - CloudKit은 앱 자신의 컨테이너에만 접근할 수 있고, 사용자의 iCloud 사진 보관함에는 접근할 수 없습니다.
+- 따라서 사용자에게 **iPhone 또는 iPad**와 PicGather iOS 앱이 필요합니다. Android 사진은 사용자 Google Drive를 거쳐 iOS 앱이 받습니다 (ADR-0008).
 - icloud.com 비공개 API는 약관, 계정 잠금, 스토어 심사 측면에서 위험합니다. **제품에서는 사용하지 않습니다** (ADR-0002).
 
 ---
@@ -51,20 +52,18 @@
             └───────▲──────────────────────▲────────────────┘
                     │ 메타데이터만            │
    [Android 앱] ────┘                      └──── [iOS 앱]
-       │  사진 원본은 클라이언트가 직접 전송          │
-       ├──▶ Google Drive / Dropbox / OneDrive ──▶ (iOS 앱이 내려받음)
-       │                                            │
-       └──▶ 단기 중계 저장소 (선택, TTL 7일) ─────────┘
-                                                    ▼
+       │ ① 원본 업로드                 ② 다운로드 · ④ 사본 삭제 │
+       └──────▶ 사용자 Google Drive (중계) ◀────────────┤
+                                                    ▼ ③ 저장
                                           PHPhotoLibrary → iCloud 사진
 ```
 
 **원칙**
 
 1. **사진 원본은 서버를 거치지 않습니다.** 서버에는 메타데이터(해시, 상태, 기기 정보)만 둡니다. 사용자가 늘어도 서버 비용이 거의 늘지 않습니다.
-2. **클라우드는 어댑터로 추상화합니다.** `CloudProvider` 인터페이스(`upload`, `list`, `download`, `delete`)를 두고, 클라우드마다 구현체를 하나씩 추가합니다.
-3. **iCloud는 특수한 Provider입니다.** Android는 중계지(사용자의 Drive 등)에 올리기만 하고, iOS 앱이 받아서 `PHPhotoLibrary`에 저장합니다.
-4. **원본 소스는 기기의 로컬 보관함**(Android `MediaStore`, iOS PhotoKit)입니다. Google Photos는 읽기 소스로 쓸 수 없습니다 (3장 참조).
+2. **중계지는 사용자 Google Drive 하나입니다.** 다중 클라우드 추상화는 만들지 않고, 테스트에서 Fake를 끼울 수 있을 만큼만 인터페이스로 감쌉니다 (ADR-0008).
+3. **Drive는 거쳐 가는 곳입니다.** Android는 Drive에 올리기만 하고, iOS 앱이 받아서 `PHPhotoLibrary`에 저장합니다. 저장을 확인하면 iOS 앱이 Drive 사본을 지웁니다.
+4. **원본 소스는 Android 기기의 로컬 보관함**(`MediaStore`)입니다. Google Photos는 읽기 소스로 쓸 수 없습니다 (3장 참조).
 5. **중복 판단은 콘텐츠 해시(SHA-256)** 로 합니다. 파일명이나 경로로 판단하지 않습니다.
 6. **EXIF와 촬영일을 보존합니다.** 재인코딩을 금지합니다. 포맷 변환이 필요하면 명시적인 기능으로 만듭니다.
 
@@ -72,27 +71,30 @@
 
 | ADR | 결정 | 근거 |
 |---|---|---|
-| ADR-0001 | 제어 서버 + BYOC 구조. 원본은 클라이언트가 직접 전송 | 다중 클라우드 확장과 수익 구조(낮은 원가) |
+| ADR-0001 | 제어 서버 + BYOC 구조. 원본은 클라이언트가 직접 전송 (단기 중계 저장소는 ADR-0008로 철회) | 수익 구조(낮은 원가), 서버에 사진을 두지 않음 |
 | ADR-0002 | 제품에서 icloud.com 비공개 API를 쓰지 않음 | 약관, 2FA/ADP, 잦은 변경, 심사 거절 위험 |
 | ADR-0003 | Google Drive는 `drive.file` 범위만 사용 | 비민감 범위라서 제한 범위 심사와 CASA가 필요 없음 |
 | ADR-0004 | 제어 서버는 Firebase(Auth, Firestore, FCM, Cloud Functions/TypeScript) | 1인 개발, 운영 부담 최소화 |
 | ADR-0005 | 모노레포(`android/`, `ios/`, `backend/`, `contracts/`) | 플랫폼 간 계약(contracts)을 한 커밋에서 관리 |
 | ADR-0006 | 플랫폼 간 데이터 계약은 `contracts/`의 JSON Schema가 단일 출처(source of truth) | cross-boundary 중복 방지 |
 | ADR-0007 | 상위 `04.AppProject` 공통 하네스의 2-Phase 흐름은 적용하지 않음 (`phase: exempt`). 공통 개발 원칙·AI-SDLC 프로세스는 따름 | iOS 네이티브(ADR-0002)·Firebase(ADR-0004)가 처음부터 필요 |
+| ADR-0008 | 제품 범위를 "Android 사진 → iCloud 사진"으로 한정. 중계지는 사용자 Google Drive, 저장 확인 후 사본 삭제. 다중 클라우드·양방향·앨범 기능은 보류 | 궁극적인 목적(모든 사진을 iCloud에서 관리)에 집중 |
 
 ---
 
 ## 3. 외부 API 조사 결과 (2026-11 기준)
 
+> 1차에서 쓰는 것은 **Google Drive(중계)와 iCloud 사진**뿐입니다. 나머지는 보류한 기능을 위한 조사 기록입니다 (ADR-0008).
+>
 > 정책은 자주 바뀝니다. 각 Provider 작업(workitem)을 시작할 때 **하네스 stage 10에서 공식 문서를 다시 확인**하고, 결과를 `docs/providers/<name>.md`에 갱신합니다.
 
 | 대상 | 공식 API | 인증 | 핵심 제약 | 판단 |
 |---|---|---|---|---|
-| Google Drive | ○ | OAuth, `drive.file` | `drive.file`은 비민감 범위. 전체 Drive(`drive`, `drive.readonly`)는 제한 범위라서 심사가 필요하고, 서버 저장·전송 시 보안 평가(CASA)까지 받아야 함. 기존 파일을 고르게 하려면 Picker가 필요한데, Android용 Picker가 마땅치 않다는 2024년 제보가 있음 | ✅ 1순위, iCloud 중계지 |
-| Google Photos | △ | OAuth | 2025-03-31부터 Library API는 앱이 만든 콘텐츠만 읽고 관리 가능. readonly·sharing 범위 제거. 업로드와 앨범 생성은 그대로 가능. 사용자 라이브러리 선택은 Picker API로만 | ✅ 업로드 전용 대상 |
-| Dropbox | ○ | OAuth | 사용자 50명을 넘기려면 Production 승인 필요 | ✅ 2순위 |
-| OneDrive | ○ | OAuth (Microsoft Graph) | — | ✅ 2순위 |
-| 네이버 MYBOX | △ | **개인 액세스 토큰(PAT)** | 2026-08 Open API 공개로 추정(developers.mybox.naver.com). PAT는 사용자가 웹에서 직접 발급하며 최대 180일, 계정당 5개. 요금제별 호출 한도 있음. 암호·공유 폴더 접근 불가. 업로드 바이트 전송 단계가 공식 문서에 없다는 서드파티 보고. **공식 문서는 아직 직접 확인 못 함** | ⏸ 공식 문서에서 OAuth 지원 여부 확인 후 결정 |
+| Google Drive | ○ | OAuth, `drive.file` | `drive.file`은 비민감 범위. 전체 Drive(`drive`, `drive.readonly`)는 제한 범위라서 심사가 필요하고, 서버 저장·전송 시 보안 평가(CASA)까지 받아야 함. 기존 파일을 고르게 하려면 Picker가 필요한데, Android용 Picker가 마땅치 않다는 2024년 제보가 있음 | ✅ iCloud 중계지 (유일). ⚠️ Android·iOS 클라이언트 간 `drive.file` 접근 공유 여부 미확인 (`docs/TODO.md`) |
+| Google Photos | △ | OAuth | 2025-03-31부터 Library API는 앱이 만든 콘텐츠만 읽고 관리 가능. readonly·sharing 범위 제거. 업로드와 앨범 생성은 그대로 가능. 사용자 라이브러리 선택은 Picker API로만 | ⏸ 보류 (ADR-0008) |
+| Dropbox | ○ | OAuth | 사용자 50명을 넘기려면 Production 승인 필요 | ⏸ 보류 (ADR-0008) |
+| OneDrive | ○ | OAuth (Microsoft Graph) | — | ⏸ 보류 (ADR-0008) |
+| 네이버 MYBOX | △ | **개인 액세스 토큰(PAT)** | 2026-08 Open API 공개로 추정(developers.mybox.naver.com). PAT는 사용자가 웹에서 직접 발급하며 최대 180일, 계정당 5개. 요금제별 호출 한도 있음. 암호·공유 폴더 접근 불가. 업로드 바이트 전송 단계가 공식 문서에 없다는 서드파티 보고. **공식 문서는 아직 직접 확인 못 함** | ⏸ 보류 (ADR-0008) |
 | iCloud 사진 | ✗ (Apple 기기 밖) | — | iOS `PHPhotoLibrary`를 거쳐서만 가능 | ✅ iOS 동반 앱으로 처리 |
 
 출처: [Google Photos API 변경](https://developers.googleblog.com/en/google-photos-picker-api-launch-and-library-api-updates/), [Drive 범위 선택](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [MYBOX PHP SDK(서드파티)](https://packagist.org/packages/minhyung/mybox), [RaiDrive MYBOX 문서](https://docs.raidrive.com/gui/storage/personal/naver-mybox/)
@@ -158,10 +160,8 @@ android/
 ├── core/testing/        ✅ 테스트 지원 (ContractFixtures, Fake)
 ├── core/data/           ⏳ Room, Repository
 ├── core/media/          ⏳ MediaStore 스캔, 해시, EXIF 처리
-├── core/sync/           ⏳ WorkManager 워커, 업로드 큐, BackupFilter
-├── provider/api/        ⏳ CloudProvider 인터페이스 (M1)
-├── provider/gdrive/     ⏳ (M1)
-├── provider/dropbox/    ⏳ (M5)
+├── core/sync/           ⏳ WorkManager 워커, 업로드 큐
+├── provider/gdrive/     ⏳ Google Drive 중계 (M1). 다중 클라우드용 공통 모듈은 만들지 않음 (ADR-0008)
 └── feature/{onboarding,settings,status}/  ⏳
 ```
 
@@ -178,37 +178,42 @@ android/
 | M | 목표 | workitem slug (제안) | 대상(target) | 완료 기준 |
 |---|---|---|---|---|
 | **M0** ✅ | 모노레포·하네스 골격 | — | 전체 | 완료. 모든 플랫폼의 검증 명령 통과, ADR 0001~0006. 미확인 항목은 `docs/TODO.md` |
-| **M1** | Android: `CloudProvider` 추상화 + Google Drive 업로드 | `android-provider-abstraction`, `android-gdrive-upload` | android | `drive.file` 로그인, 사진 1장 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증) |
-| **M1.5** | Android: 새 사진 감지 + 백그라운드 큐 | `android-media-watch-queue` | android | `MediaStore` 변경 감지 → WorkManager 업로드, 재시도·제약(Wi-Fi, 충전). 백업 대상 판정(`BackupFilter`)을 별도 단계로 분리 (M8 대비) |
+| **M1** | Android: Google Drive 중계 업로드 | `android-gdrive-upload` (Grill에서 로그인·업로드로 나눌 수 있음) | android | `drive.file` 로그인, 사진 1장 원본 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증). 착수 전 `drive.file` 클라이언트 간 공유 확인 (`docs/TODO.md`) |
+| **M1.5** | Android: 새 사진 감지 + 백그라운드 큐 | `android-media-watch-queue` | android | `MediaStore` 변경 감지 → WorkManager 업로드, 재시도·제약(Wi-Fi, 충전) |
 | **M2** | 제어 서버 | `backend-control-plane` | backend, contracts | Auth, devices/assets/syncJobs 스키마, 보안 규칙 테스트, FCM 발송 함수 (Emulator로 검증) |
-| **M3** | iOS 동반 앱: Drive에서 받아 iCloud 사진에 저장 | `ios-relay-to-photos` | ios | 푸시 수신 → Drive 다운로드 → `PHPhotoLibrary` 저장 → 상태 보고 (stub으로 검증) |
+| **M3** | iOS 동반 앱: Drive에서 받아 iCloud 사진에 저장 | `ios-relay-to-photos` | ios | 푸시 수신 → Drive 다운로드 → `PHPhotoLibrary` 저장 → 저장 확인 후 Drive 사본 삭제 → 상태 보고 (stub으로 검증) |
 | **M4** | 플랫폼 간 통합 수동 QA | (workitem 아님, 체크리스트) | — | 실기기에서 Android 촬영 → iPhone 사진 앱에 표시 (OOS 통합 검증 항목 일괄 확인) |
-| **M5** | Provider 확장 | `android-dropbox`, `android-onedrive`, `android-gphotos-upload` | android (+ios) | 어댑터만 추가하고 core는 수정하지 않음 (변경이 생기면 공통화 후보로 기록) |
-| **M6** | 구독 결제 | `billing-subscription` | android, ios, backend | Free/Pro 권한 게이트, RevenueCat 웹훅 → Firestore 권한 반영 |
-| **M7** | 양방향 통합 보관 | `ios-upload-source`, `unified-timeline` | ios, android, backend | iOS 사진 → 선택한 클라우드 업로드, 기기 간 해시 중복 제거 |
-| (조건부) | 네이버 MYBOX | `android-mybox` | android | 공식 문서에서 인증 방식을 확인한 뒤 착수 여부 결정 |
-| **M8** | 앨범 기반 선택 백업 | `album-scoped-backup` | android, ios, contracts | 사용자가 고른 앨범의 사진만 백업 대상. 스크린샷·임시 사진은 앨범에 넣지 않는 한 올라가지 않음 |
-| **M9** | 자동 앨범 생성 | `auto-album-suggest` | android, ios | 촬영 날짜·위경도로 사진을 묶어 앨범을 제안하고, 사용자가 확인하면 생성. 위치 정보는 기기 안에서만 사용 |
+| **M5** | 구독 결제 | `billing-subscription` | android, ios, backend | Free/Pro 권한 게이트, RevenueCat 웹훅 → Firestore 권한 반영 |
 
-### 5.1 확장 기능 설계 메모 (M8·M9)
+### 5.1 보류한 기능 (ADR-0008)
 
-> 착수 시 각 workitem의 Grill 단계에서 확정합니다.
+1차 목적(모든 사진을 iCloud 사진에서 관리)과 직접 관련이 없어 로드맵에서 뺐습니다. 되살리려면 새 ADR을 쓰고 마일스톤에 다시 넣습니다.
 
-**M8 — 앨범 기반 선택 백업**
+| 기능 | 기존 위치 | 남겨 둔 자료 |
+|---|---|---|
+| 다중 클라우드 백업 (Google Photos, Dropbox, OneDrive, 네이버 MYBOX) | 기존 2차, M5 | 3장 표, `docs/providers/` |
+| 양방향 통합 보관 (iOS 사진 → 사용자가 고른 클라우드, 통합 타임라인) | 기존 3차, M7 | — |
+| 앨범 기반 선택 백업 | 기존 4차, M8 | 아래 설계 메모 |
+| 날짜·위치 기반 자동 앨범 | 기존 4차, M9 | 아래 설계 메모 |
+| 자체 단기 중계 저장소 (TTL 7일) | ADR-0001 선택 기능 | — |
+
+아래 앨범 기능 메모는 보류 상태로 남겨 둔 설계 자료입니다. 기존 계획(여러 클라우드 대상) 기준으로 쓰였으므로, 되살릴 때 iCloud 기준으로 다시 검토합니다.
+
+**(보류) 앨범 기반 선택 백업**
 
 목적: 캡처, 영수증, 임시로 찍은 사진까지 클라우드에 올라가지 않게, **사용자가 앨범으로 정리한 사진만** 백업합니다.
 
 | 항목 | 메모 |
 |---|---|
 | "앨범"의 정의 | 플랫폼마다 다릅니다. iOS는 사용자 앨범(`PHAssetCollection`)이 있지만, Android에는 기기 전체 공통 앨범 개념이 없고 폴더(`MediaStore`의 `BUCKET_ID`/`RELATIVE_PATH`)뿐입니다. Google 포토 앱의 앨범은 API로 읽을 수 없습니다 (3장 Google Photos 참조). |
-| 권장 방향 | **PicGather 자체 앨범**(앱 로컬 DB에 저장)을 기본으로 하고, iOS 사용자 앨범과 Android 폴더는 "가져오기·연결" 소스로 지원합니다. 플랫폼마다 동작이 같아지고, 기기 간 앨범 공유(M7)와도 연결됩니다. |
-| 백업 규칙 | 백업 모드를 둡니다: ① 전체 ② 선택한 앨범만(M8 기본 권장) ③ 전체에서 제외 규칙 적용. 앨범에서 빠진 사진을 클라우드에서도 지울지는 별도 결정이 필요합니다 (기본값: 지우지 않음). |
+| 권장 방향 | **PicGather 자체 앨범**(앱 로컬 DB에 저장)을 기본으로 하고, iOS 사용자 앨범과 Android 폴더는 "가져오기·연결" 소스로 지원합니다. 플랫폼마다 동작이 같아지고, 기기 간 앨범 공유(보류한 양방향 통합)와도 연결됩니다. |
+| 백업 규칙 | 백업 모드를 둡니다: ① 전체 ② 선택한 앨범만(기본 권장) ③ 전체에서 제외 규칙 적용. 앨범에서 빠진 사진을 클라우드에서도 지울지는 별도 결정이 필요합니다 (기본값: 지우지 않음). |
 | 보조 필터 | 앨범 모드와 별개로 "스크린샷 제외" 토글. iOS는 `PHAssetMediaSubtype.photoScreenshot`, Android는 `Screenshots` 폴더(`RELATIVE_PATH`)로 판별합니다. |
 | 계약 | `contracts/`에 `album.schema.json`(앨범 ID, 이름, 생성 방식 manual/auto/imported, 멤버 해시 목록)을 추가하고 `asset`과의 관계를 정의합니다. |
-| 선행 준비 | **M1.5(업로드 큐)를 만들 때 "백업 대상 판정"을 `BackupFilter` 같은 별도 단계로 분리**해 두면, M8에서 큐를 다시 짜지 않고 앨범 필터만 추가할 수 있습니다. |
-| 요금제 | 앨범 선택 백업은 Free에서도 1개 앨범, Pro는 무제한 같은 구분이 가능합니다 (M6에서 확정). |
+| 선행 준비 | **M1.5(업로드 큐)를 만들 때 "백업 대상 판정"을 `BackupFilter` 같은 별도 단계로 분리**해 두면, 이 기능을 되살릴 때 큐를 다시 짜지 않고 앨범 필터만 추가할 수 있습니다. |
+| 요금제 | 앨범 선택 백업은 Free에서도 1개 앨범, Pro는 무제한 같은 구분이 가능합니다 (구독 결제 마일스톤에서 확정). |
 
-**M9 — 자동 앨범 생성 (메타데이터 기반)**
+**(보류) 자동 앨범 생성 (메타데이터 기반)**
 
 목적: 촬영 날짜와 위경도로 "여행", "행사" 같은 묶음을 찾아 앨범을 **제안**합니다. 사용자가 확인해야 생성합니다.
 
@@ -221,15 +226,14 @@ android/
 | 권한 | Android는 EXIF 위치를 읽으려면 `ACCESS_MEDIA_LOCATION`이 필요합니다. 위치 없는 사진은 날짜 기준으로만 묶습니다. |
 | 실행 시점 | 새 사진이 쌓였을 때 백그라운드에서 계산하고(WorkManager, BGProcessingTask), 결과는 알림 또는 앱 안 제안 카드로 보여 줍니다. |
 | 테스트 | 묶는 알고리즘은 순수 함수로 만들고, 가짜 메타데이터 목록(fixture)으로 단위 테스트합니다. 실사진이나 실제 위치 데이터는 fixture에 쓰지 않습니다. |
-| 확장 여지 | 이후 얼굴·장면 인식(기기 내 ML)으로 넓힐 수 있지만, 생체 정보 성격이라 별도 정책 검토가 필요합니다 (M9 범위 밖). |
+| 확장 여지 | 이후 얼굴·장면 인식(기기 내 ML)으로 넓힐 수 있지만, 생체 정보 성격이라 별도 정책 검토가 필요합니다 (이 기능 범위 밖). |
 
-**수익화 플랜 초안 (M6 Grill에서 확정)**
+### 5.2 수익화 플랜 초안 (M5 Grill에서 확정)
 
 | 플랜 | 내용 |
 |---|---|
-| Free | 수동 업로드, 대상 1개, 월간 업로드 수 제한 |
-| Pro | 백그라운드 자동 동기화, 다중 대상, 원본·동영상, 기기 간 중복 제거, iCloud 연동 |
-| 후속 | 자체 저장소(원가 발생), 통합 타임라인 뷰어 |
+| Free | 수동 업로드, 월간 업로드 수 제한 |
+| Pro | 백그라운드 자동 동기화, 원본·동영상, 여러 Android 기기 |
 
 ---
 
@@ -351,7 +355,7 @@ cd android && ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug
 
 ### 8.3 테스트 원칙
 
-1. **실네트워크 금지**: 단위·통합 테스트에서 실제 Google, Dropbox, Firebase 프로젝트를 호출하지 않습니다. Fake `CloudProvider`, MockWebServer, `URLProtocol` stub, Emulator를 씁니다.
+1. **실네트워크 금지**: 단위·통합 테스트에서 실제 Google Drive, Firebase 프로젝트를 호출하지 않습니다. Fake 중계지(Drive), MockWebServer, `URLProtocol` stub, Emulator를 씁니다.
 2. **기록된 응답(fixture)** 은 `core/testing/fixtures/`(Android)와 `Testing/Fixtures/`(iOS)에 두고, 토큰과 개인정보는 마스킹합니다.
 3. **공개 인터페이스로 검증**합니다. 예: `UploadWorker`를 실행했을 때 Provider에 올바른 바이트와 메타데이터가 전달되는가.
 4. **플랫폼 경계는 계약 테스트로 맞춥니다.** 각 플랫폼은 같은 `contracts/` fixture를 직렬화·역직렬화하는 테스트를 가집니다. 실제 연동 대신 이 방식으로 일관성을 보장합니다.
@@ -366,6 +370,6 @@ cd android && ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug
 | 커밋 금지 | OAuth client secret, `google-services.json`/`GoogleService-Info.plist`의 운영 값, 토큰, 테스트 계정 비밀번호, 실사진. `.gitignore`와 pre-commit 검사로 막습니다 |
 | 권한 최소화 | Android는 필요한 미디어 권한만 요청하고, 위치 EXIF가 필요할 때만 `ACCESS_MEDIA_LOCATION`을 요청합니다. iOS는 가능하면 "추가 전용(add-only)" 사진 권한부터 시작합니다 |
 | 서버 데이터 | 사진 원본과 썸네일은 저장하지 않습니다(BYOC). 메타데이터에도 위치 정보는 넣지 않습니다 |
-| 단기 중계 저장소 | TTL 7일 자동 삭제, 사용자별 접근 규칙 적용, 전송 완료 즉시 삭제 |
+| Drive 중계 사본 | iOS 앱이 iCloud 저장을 확인한 뒤 바로 삭제합니다. 앱이 만든 파일만 다룹니다(`drive.file`). 삭제가 실패하면 재시도하고 상태로 드러냅니다 (조용히 남기지 않음) |
 | 스토어 | Play 데이터 보안(Data safety), App Store 개인정보 라벨, 개인정보처리방침 URL, 구독 해지 안내 |
 | 외부 API 정책 | Provider별 약관, 브랜드 가이드, 쿼터를 `docs/providers/`에 기록합니다. 범위를 바꿀 때는 ADR을 새로 작성합니다 |
