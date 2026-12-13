@@ -90,7 +90,7 @@
 
 | 대상 | 공식 API | 인증 | 핵심 제약 | 판단 |
 |---|---|---|---|---|
-| Google Drive | ○ | OAuth, `drive.file` | `drive.file`은 비민감 범위. 전체 Drive(`drive`, `drive.readonly`)는 제한 범위라서 심사가 필요하고, 서버 저장·전송 시 보안 평가(CASA)까지 받아야 함. 기존 파일을 고르게 하려면 Picker가 필요한데, Android용 Picker가 마땅치 않다는 2024년 제보가 있음 | ✅ iCloud 중계지 (유일). ⚠️ Android·iOS 클라이언트 간 `drive.file` 접근 공유 여부 미확인 (`docs/TODO.md`) |
+| Google Drive | ○ | OAuth, `drive.file` | `drive.file`은 비민감 범위. 전체 Drive(`drive`, `drive.readonly`)는 제한 범위라서 심사가 필요하고, 서버 저장·전송 시 보안 평가(CASA)까지 받아야 함. 기존 파일을 고르게 하려면 Picker가 필요한데, Android용 Picker가 마땅치 않다는 2024년 제보가 있음 | ✅ iCloud 중계지 (유일). Android·iOS OAuth 클라이언트는 같은 Cloud 프로젝트에 둔다 (`drive.file` 접근은 프로젝트 단위로 공유될 가능성이 높음, 실험으로 확정 — `docs/providers/google-drive.md`) |
 | Google Photos | △ | OAuth | 2025-03-31부터 Library API는 앱이 만든 콘텐츠만 읽고 관리 가능. readonly·sharing 범위 제거. 업로드와 앨범 생성은 그대로 가능. 사용자 라이브러리 선택은 Picker API로만 | ⏸ 보류 (ADR-0008) |
 | Dropbox | ○ | OAuth | 사용자 50명을 넘기려면 Production 승인 필요 | ⏸ 보류 (ADR-0008) |
 | OneDrive | ○ | OAuth (Microsoft Graph) | — | ⏸ 보류 (ADR-0008) |
@@ -178,10 +178,10 @@ android/
 | M | 목표 | workitem slug (제안) | 대상(target) | 완료 기준 |
 |---|---|---|---|---|
 | **M0** ✅ | 모노레포·하네스 골격 | — | 전체 | 완료. 모든 플랫폼의 검증 명령 통과, ADR 0001~0006. 미확인 항목은 `docs/TODO.md` |
-| **M1** | Android: Google Drive 중계 업로드 | `android-gdrive-upload` (Grill에서 로그인·업로드로 나눌 수 있음) | android | `drive.file` 로그인, 사진 1장 원본 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증). 착수 전 `drive.file` 클라이언트 간 공유 확인 (`docs/TODO.md`) |
+| **M1** | Android: Google Drive 중계 업로드 | `android-gdrive-upload` (Grill에서 로그인·업로드로 나눌 수 있음) | android | `drive.file` 로그인, 사진 1장 원본 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증). Android OAuth 클라이언트는 iOS와 같은 Cloud 프로젝트에 만든다 |
 | **M1.5** | Android: 새 사진 감지 + 백그라운드 큐 | `android-media-watch-queue` | android | `MediaStore` 변경 감지 → WorkManager 업로드, 재시도·제약(Wi-Fi, 충전) |
 | **M2** | 제어 서버 | `backend-control-plane` | backend, contracts | Auth, devices/assets/syncJobs 스키마, 보안 규칙 테스트, FCM 발송 함수 (Emulator로 검증) |
-| **M3** | iOS 동반 앱: Drive에서 받아 iCloud 사진에 저장 | `ios-relay-to-photos` | ios | 푸시 수신 → Drive 다운로드 → `PHPhotoLibrary` 저장 → 저장 확인 후 Drive 사본 삭제 → 상태 보고 (stub으로 검증) |
+| **M3** | iOS 동반 앱: Drive에서 받아 iCloud 사진에 저장 | `ios-relay-to-photos` | ios | 착수 전 클라이언트 간 Drive 접근 실험 (`docs/TODO.md` 6번). 푸시 수신 → Drive 다운로드 → `PHPhotoLibrary` 저장 → 저장 확인 후 Drive 사본 삭제 → 상태 보고 (stub으로 검증) |
 | **M4** | 플랫폼 간 통합 수동 QA | (workitem 아님, 체크리스트) | — | 실기기에서 Android 촬영 → iPhone 사진 앱에 표시 (OOS 통합 검증 항목 일괄 확인) |
 | **M5** | 구독 결제 | `billing-subscription` | android, ios, backend | Free/Pro 권한 게이트, RevenueCat 웹훅 → Firestore 권한 반영 |
 
