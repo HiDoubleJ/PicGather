@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://picgather.invalid/contracts/drive-relay-file.schema.json",
+  "title": "DriveRelayFile",
+  "description": "Android가 사용자 Google Drive 중계 폴더에 올리는 사진 파일의 이름·폴더·appProperties 규칙 (ADR-0006, ADR-0008). iOS(M3)가 같은 규칙으로 읽는다. appProperties는 Drive 제약상 모두 문자열이고 키+값이 UTF-8 124바이트 이내여야 한다 (값을 ASCII 패턴·maxLength로 제한해 보장). 위치 정보는 넣지 않는다. 플랫폼은 name의 <sha256>과 확장자가 appProperties.sha256·mimeType과 일치하는지 추가로 검사한다. 확장자: image/jpeg=jpg, image/heic=heic, image/png=png, image/webp=webp, video/mp4=mp4, video/quicktime=mov",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["folderName", "name", "mimeType", "appProperties"],
+  "properties": {
+    "folderName": { "const": "PicGather" },
+    "name": { "type": "string", "pattern": "^[a-f0-9]{64}\\.(jpg|heic|png|webp|mp4|mov)$" },
+    "mimeType": { "enum": ["image/jpeg", "image/heic", "image/png", "image/webp", "video/mp4", "video/quicktime"] },
+    "appProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "sha256", "sourceDeviceId", "mediaType", "mimeType", "byteSize", "capturedAt"],
+      "properties": {
+        "schemaVersion": { "const": "1" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "sourceDeviceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{8,64}$" },
+        "mediaType": { "enum": ["image", "video"] },
+        "mimeType": { "enum": ["image/jpeg", "image/heic", "image/png", "image/webp", "video/mp4", "video/quicktime"] },
+        "byteSize": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" },
+        "capturedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      }
+    }
+  }
+}

@@ -60,7 +60,14 @@ class AssetContractTest {
 
     @Test
     fun unsupportedSchemaVersionIsRejected() {
-        assertRejectedByModel("schemaVersion", JsonPrimitive(2))
+        // v1은 받지 않는다 (refined-prd OOS-12)
+        assertRejectedByModel("schemaVersion", JsonPrimitive(1))
+        assertRejectedByModel("schemaVersion", JsonPrimitive(3))
+    }
+
+    @Test
+    fun webpMimeTypeIsAccepted() {
+        assertEquals(MimeType.IMAGE_WEBP, decode(validWith("mimeType", JsonPrimitive("image/webp"))).mimeType)
     }
 
     @Test

@@ -1,12 +1,12 @@
-// contracts/schemas/asset.schema.json 의 TypeScript 표현 (ADR-0006: 스키마가 단일 출처)
+// contracts/schemas/asset.schema.json (schemaVersion 2) 의 TypeScript 표현 (ADR-0006: 스키마가 단일 출처)
 import { DEVICE_ID } from "./device.js";
 import { ContractError } from "./errors.js";
 
 export type MediaType = "image" | "video";
-export type MimeType = "image/jpeg" | "image/heic" | "image/png" | "video/mp4" | "video/quicktime";
+export type MimeType = "image/jpeg" | "image/heic" | "image/png" | "image/webp" | "video/mp4" | "video/quicktime";
 
 export interface Asset {
-  schemaVersion: 1;
+  schemaVersion: typeof SCHEMA_VERSION;
   sha256: string;
   sourceDeviceId: string;
   mediaType: MediaType;
@@ -15,12 +15,15 @@ export interface Asset {
   capturedAt: string;
 }
 
+// v1은 받지 않는다 (운영 데이터 없음, refined-prd OOS-12)
+const SCHEMA_VERSION = 2;
 const SHA256 = /^[a-f0-9]{64}$/;
 const MEDIA_TYPES: readonly unknown[] = ["image", "video"] satisfies MediaType[];
 const MIME_TYPES: readonly unknown[] = [
   "image/jpeg",
   "image/heic",
   "image/png",
+  "image/webp",
   "video/mp4",
   "video/quicktime",
 ] satisfies MimeType[];
@@ -65,7 +68,7 @@ export function parseAsset(input: unknown): Asset {
   if (typeof input !== "object" || input === null) throw new ContractError("asset must be an object");
   const o = input as Record<string, unknown>;
   for (const k of Object.keys(o)) if (!KEYS.has(k)) throw new ContractError(`unknown field: ${k}`);
-  if (o.schemaVersion !== 1) throw new ContractError("unsupported schemaVersion");
+  if (o.schemaVersion !== SCHEMA_VERSION) throw new ContractError("unsupported schemaVersion");
   if (typeof o.sha256 !== "string" || !SHA256.test(o.sha256)) throw new ContractError("invalid sha256");
   if (typeof o.sourceDeviceId !== "string" || !DEVICE_ID.test(o.sourceDeviceId)) {
     throw new ContractError("invalid sourceDeviceId");
@@ -79,7 +82,7 @@ export function parseAsset(input: unknown): Asset {
     throw new ContractError("invalid capturedAt");
   }
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     sha256: o.sha256,
     sourceDeviceId: o.sourceDeviceId,
     mediaType: o.mediaType,

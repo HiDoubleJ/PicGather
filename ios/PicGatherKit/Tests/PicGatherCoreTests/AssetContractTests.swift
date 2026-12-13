@@ -51,9 +51,14 @@ struct AssetContractTests {
         #expect(throws: ContractError.unknownField("extra")) { try Self.decode(data) }
     }
 
-    @Test func unsupportedSchemaVersionIsRejected() throws {
-        let data = try Self.validWith("schemaVersion", 2)
-        #expect(throws: ContractError.unsupportedVersion(2)) { try Self.decode(data) }
+    @Test(arguments: [1, 3])
+    func unsupportedSchemaVersionIsRejected(version: Int) throws {
+        let data = try Self.validWith("schemaVersion", version)
+        #expect(throws: ContractError.unsupportedVersion(version)) { try Self.decode(data) }
+    }
+
+    @Test func webpMimeTypeIsAccepted() throws {
+        #expect(try Self.decode(try Self.validWith("mimeType", "image/webp")).mimeType == .webp)
     }
 
     @Test(arguments: [

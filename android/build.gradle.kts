@@ -8,15 +8,22 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+// 저장소 전체를 훑지 않고 검사 대상만 지정한다. 전체를 훑으면 같은 빌드의
+// 다른 task가 build/ 아래 파일을 바꾸는 동안 경합으로 실패할 수 있다.
 spotless {
     kotlin {
-        target("**/*.kt")
-        targetExclude("**/build/**")
+        target(
+            subprojects.map { project ->
+                fileTree(project.file("src")) { include("**/*.kt") }
+            }
+        )
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {
-        target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        target(
+            allprojects.map { it.buildFile }.filter { it.exists() } +
+                file("settings.gradle.kts")
+        )
         ktlint(libs.versions.ktlint.get())
     }
 }
@@ -45,7 +52,9 @@ tasks.register("unitTest") {
     dependsOn(
         ":app:testDebugUnitTest",
         ":core:designsystem:testDebugUnitTest",
+        ":core:media:testDebugUnitTest",
         ":core:model:test",
-        ":core:testing:test"
+        ":core:testing:test",
+        ":provider:gdrive:test"
     )
 }

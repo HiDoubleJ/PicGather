@@ -24,7 +24,8 @@ describe("Asset contract", () => {
     ["the input is not an object", null],
     ["a field is unknown", { ...valid(), extra: true }],
     ["a required field is missing", { ...valid(), sha256: undefined }],
-    ["schemaVersion is not 1", { ...valid(), schemaVersion: 2 }],
+    ["schemaVersion is 1 (v1 is no longer accepted)", { ...valid(), schemaVersion: 1 }],
+    ["schemaVersion is 3", { ...valid(), schemaVersion: 3 }],
     ["sha256 has upper-case hex", { ...valid(), sha256: "A".repeat(64) }],
     ["sha256 is too short", { ...valid(), sha256: "a".repeat(63) }],
     ["sourceDeviceId is too short", { ...valid(), sourceDeviceId: "dev_01" }],
@@ -43,6 +44,10 @@ describe("Asset contract", () => {
     ["capturedAt has an impossible offset", { ...valid(), capturedAt: "2026-11-18T10:00:00+24:00" }],
   ])("rejects input when %s", (_case, input) => {
     expect(() => parseAsset(input)).toThrow(ContractError);
+  });
+
+  it("accepts image/webp (v2)", () => {
+    expect(parseAsset({ ...valid(), mimeType: "image/webp" }).mimeType).toBe("image/webp");
   });
 
   it.each([
