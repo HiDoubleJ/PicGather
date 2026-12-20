@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.picgather.auth.CredentialManagerSignIn
+import app.picgather.sync.AutoUploadViewModel
 import app.picgather.upload.UploadViewModel
 import kotlinx.coroutines.launch
 
@@ -21,9 +22,12 @@ fun UploadRoute(
     signIn: CredentialManagerSignIn,
     onRequestPhotos: () -> Unit,
     onOpenSettings: () -> Unit,
+    autoUploadViewModel: AutoUploadViewModel,
+    autoUploadActions: AutoUploadActions,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsState()
+    val autoUploadState by autoUploadViewModel.state.collectAsState()
     val activity = requireNotNull(LocalActivity.current) { "UploadRoute must be hosted by an Activity" }
     val scope = rememberCoroutineScope()
 
@@ -49,6 +53,9 @@ fun UploadRoute(
             onOpenSettings = onOpenSettings,
             onUpload = viewModel::upload
         ),
-        modifier = modifier
+        modifier = modifier,
+        autoUpload = { signedIn ->
+            AutoUploadSection(autoUploadState, canEnable = signedIn, actions = autoUploadActions)
+        }
     )
 }

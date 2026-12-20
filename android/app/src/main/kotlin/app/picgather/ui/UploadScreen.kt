@@ -1,6 +1,7 @@
 package app.picgather.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -20,7 +21,12 @@ import app.picgather.upload.UploadUiState
 
 /** 로그인 → 사진 권한 → 사진 1장 선택 → 업로드 진행·결과 (AC-8~10). */
 @Composable
-fun UploadScreen(state: UploadUiState, actions: UploadActions, modifier: Modifier = Modifier) {
+fun UploadScreen(
+    state: UploadUiState,
+    actions: UploadActions,
+    modifier: Modifier = Modifier,
+    autoUpload: @Composable (signedIn: Boolean) -> Unit = {}
+) {
     Scaffold(modifier = modifier) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding).padding(PgTheme.spacing.md),
@@ -29,15 +35,19 @@ fun UploadScreen(state: UploadUiState, actions: UploadActions, modifier: Modifie
             AccountSection(account = state.account, error = state.authError, onSignIn = actions.onSignIn)
             if (state.account is AccountState.SignedIn) {
                 UploadStatus(upload = state.upload)
-                PhotoSection(
-                    access = state.photoAccess,
-                    photos = state.photos,
-                    loadFailed = state.photosLoadFailed,
-                    onRequestPhotos = actions.onRequestPhotos,
-                    onOpenSettings = actions.onOpenSettings,
-                    onPick = actions.onUpload
-                )
+                // 아래 자동 업로드 영역이 밀려나지 않도록 사진 목록이 남은 높이만 쓴다 (android-media-watch-queue AC-6).
+                Box(modifier = Modifier.weight(1f)) {
+                    PhotoSection(
+                        access = state.photoAccess,
+                        photos = state.photos,
+                        loadFailed = state.photosLoadFailed,
+                        onRequestPhotos = actions.onRequestPhotos,
+                        onOpenSettings = actions.onOpenSettings,
+                        onPick = actions.onUpload
+                    )
+                }
             }
+            autoUpload(state.account is AccountState.SignedIn)
         }
     }
 }

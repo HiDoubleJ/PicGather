@@ -32,4 +32,22 @@
     <string name="upload_error_unauthorized">Google Drive 권한이 만료되었거나 철회되었습니다. 다시 로그인해 주세요.</string>
     <string name="upload_error_unavailable">Drive가 일시적으로 응답하지 않습니다 (HTTP %1$d). 잠시 뒤 다시 시도해 주세요.</string>
     <string name="upload_error_drive">Drive 오류로 업로드하지 못했습니다 (%1$s %2$s).</string>
+    <string name="auto_upload_channel_name">자동 업로드 상태</string>
+    <string name="auto_upload_reauth_title">자동 업로드가 멈췄습니다</string>
+    <string name="auto_upload_reauth_text">Google Drive 권한이 필요합니다. 앱을 열어 다시 로그인해 주세요.</string>
+    <string name="auto_upload_title">자동 업로드</string>
+    <string name="auto_upload_require_charging">충전 중에만</string>
+    <string name="auto_upload_status_off">꺼짐. 켜면 이후에 새로 추가된 사진을 Wi-Fi에서 자동으로 올립니다.</string>
+    <string name="auto_upload_status_on">켜짐</string>
+    <string name="auto_upload_status_reauth">다시 로그인 필요. 로그인하면 멈춘 사진을 이어서 올립니다.</string>
+    <string name="auto_upload_status_full_access">자동 업로드에는 전체 사진 접근이 필요합니다.</string>
+    <string name="auto_upload_pending">대기 %1$d장</string>
+    <string name="auto_upload_running">올리는 중…</string>
+    <string name="auto_upload_recent_success">최근 성공 %1$d장</string>
+    <string name="auto_upload_failures">실패 %1$d장</string>
+    <string name="auto_upload_retry">다시 시도</string>
+    <string name="auto_upload_reason_unreadable">원본을 읽지 못했습니다 (삭제되었거나 권한 없음).</string>
+    <string name="auto_upload_reason_unsupported">지원하지 않는 형식입니다.</string>
+    <string name="auto_upload_reason_drive">Drive 오류로 올리지 못했습니다.</string>
+    <string name="auto_upload_reason_retries">여러 번 다시 시도했지만 올리지 못했습니다.</string>
 </resources>

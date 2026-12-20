@@ -42,7 +42,9 @@ class UploadViewModel(
     private val library: PhotoLibrary,
     private val readAsset: (PhotoContent, MimeType) -> AssetReadResult,
     private val relayUpload: RelayUpload,
-    private val io: CoroutineDispatcher
+    private val io: CoroutineDispatcher,
+    /** Drive 권한을 받았을 때 (android-media-watch-queue AC-5: 멈춘 자동 업로드 재개). 작업 스레드에서 부른다. */
+    private val onDriveAuthorized: () -> Unit = {}
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(UploadUiState())
     val state: StateFlow<UploadUiState> = mutableState
@@ -148,12 +150,15 @@ class UploadViewModel(
 
     private fun applyAuthorization(result: DriveAuthorization) {
         when (result) {
-            DriveAuthorization.Granted -> mutableState.update {
-                it.copy(
-                    account = AccountState.SignedIn(pendingEmail.orEmpty()),
-                    authError = null,
-                    pendingConsent = null
-                )
+            DriveAuthorization.Granted -> {
+                mutableState.update {
+                    it.copy(
+                        account = AccountState.SignedIn(pendingEmail.orEmpty()),
+                        authError = null,
+                        pendingConsent = null
+                    )
+                }
+                viewModelScope.launch(io) { onDriveAuthorized() }
             }
 
             is DriveAuthorization.NeedsConsent -> mutableState.update { it.copy(pendingConsent = result.intentSender) }
