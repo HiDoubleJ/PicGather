@@ -112,3 +112,22 @@ JAVA_HOME = Android Studio JBR (Emulator용). 각 명령을 따로 실행해 exi
 - [ ] AC-10 실기기: 업로드 중 화면 회전 시 진행이 이어지는지
 - [ ] AC-7 실기기: 비행기 모드 등 네트워크 끊김 시 "네트워크 오류" 표시
 - [ ] OOS-6 / `docs/TODO.md` 6번: 같은 Cloud 프로젝트의 iOS 클라이언트가 Android가 올린 파일·`appProperties`를 읽을 수 있는지 (M3 + M4)
+
+## 수동 QA (OOS-10) — 2026-12-20
+
+에뮬레이터 `medium_phone` (Android 16, Google Play), 테스트 계정, 합성 테스트 사진 3장 (JPEG 2, WebP 1, EXIF 촬영 시각·GPS 포함).
+
+| 항목 | 결과 |
+|---|---|
+| Google 로그인 + `drive.file` 동의 (요청 범위는 `drive.file` 하나) | ✅ |
+| 사진 권한 요청 → 전체 허용 → 목록 표시 | ✅ |
+| JPEG·WebP 업로드 (`PicGather` 폴더) | ✅ |
+| 같은 사진 재업로드 → "이미 올린 사진입니다." | ✅ |
+| Drive에서 받은 파일이 원본과 바이트 단위로 같음 (SHA-256, `cmp`), EXIF 촬영 시각·GPS 유지 | ✅ |
+| Drive 오류 표시 (Drive API 꺼짐 → "403 accessNotConfigured" 안내) | ✅ 오류를 숨기지 않음 |
+
+설정 중 겪은 문제 (코드 결함 아님):
+- `local.properties`의 클라이언트 ID에 `<…>`가 남아 있으면 로그인 시 "Developer console is not set up correctly" (28444).
+- 테스트 사용자 미등록 시 403 `access_denied`. Drive API 미사용 설정 시 업로드 403 `accessNotConfigured`.
+
+미확인: 실기기, 부분 접근(사진 일부만 허용), 권한 거부 흐름, 5MB 넘는 사진(resumable 다중 청크).
