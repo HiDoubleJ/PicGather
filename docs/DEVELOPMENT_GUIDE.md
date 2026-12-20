@@ -135,14 +135,14 @@ PicGather/
 |---|---|---|---|
 | 언어 | Kotlin 2.4 | Swift 6 | TypeScript (Node 22) |
 | UI | Jetpack Compose + Material 3 | SwiftUI | — |
-| DI | Hilt (M1에서 도입) | 생성자 주입 | — |
+| DI | 수동 주입 (`AppDependencies`, Hilt 보류) | 생성자 주입 | — |
 | 비동기 | Coroutines / Flow | async/await | — |
-| 백그라운드 | WorkManager (+ `ContentObserver`) | BGTaskScheduler, 무음 푸시 | Cloud Functions 트리거 |
-| 로컬 DB | Room | SwiftData 또는 SQLite | Firestore |
-| 네트워크 | OkHttp / Retrofit | URLSession | — |
-| 사진 접근 | `MediaStore`, `READ_MEDIA_IMAGES/VIDEO`, `ACCESS_MEDIA_LOCATION`, Android 14 부분 접근 | PhotoKit (`PHPhotoLibrary`) | — |
+| 백그라운드 | WorkManager (content URI 트리거 + 주기 보정, 포그라운드 서비스 없음) | BGTaskScheduler, 무음 푸시 | Cloud Functions 트리거 |
+| 로컬 저장 | SharedPreferences (Room·DataStore는 필요해지면 검토) | SwiftData 또는 SQLite | Firestore |
+| 네트워크 | OkHttp (Drive REST 직접 호출) | URLSession | — |
+| 사진 접근 | `MediaStore`, `READ_MEDIA_IMAGES`(Play 정책상 제한 권한, 출시 때 선언), `ACCESS_MEDIA_LOCATION`, Android 14 부분 접근(자동 업로드는 전체 접근 필요) | PhotoKit (`PHPhotoLibrary`) | — |
 | 직렬화 (계약) | kotlinx.serialization | Codable | 수동 파서 (`src/contracts/`) |
-| 테스트 | JUnit4 + Robolectric (+ MockK, Turbine, coroutines-test, MockWebServer, work-testing) | Swift Testing + `URLProtocol` stub | Vitest + Firebase Emulator (`@firebase/rules-unit-testing`) |
+| 테스트 | JUnit4 + Robolectric + coroutines-test, MockWebServer, work-testing (MockK·Turbine은 카탈로그에만) | Swift Testing + `URLProtocol` stub | Vitest + Firebase Emulator (`@firebase/rules-unit-testing`) |
 | 정적 분석 | Spotless(ktlint) + detekt(+ Compose 규칙) + Android Lint | SwiftLint | ESLint (typescript-eslint) |
 | 결제 | Play Billing (RevenueCat) | StoreKit 2 (RevenueCat) | RevenueCat 웹훅 |
 
@@ -154,14 +154,14 @@ Android 빌드 도구·SDK 버전은 `android/README.md`와 `android/gradle/libs
 
 ```
 android/
-├── app/                 ✅ 앱 진입점
+├── app/                 ✅ 앱 진입점 + 기능 패키지 auth·photos·upload·sync(자동 업로드 워커·큐)·ui
 ├── core/model/          ✅ 도메인·계약 모델 (순수 Kotlin)
-├── core/designsystem/   ✅ 테마·토큰·공통 컴포넌트 (Location-of-Truth)
-├── core/testing/        ✅ 테스트 지원 (ContractFixtures, Fake)
-├── core/data/           ⏳ Room, Repository
-├── core/media/          ⏳ MediaStore 스캔, 해시, EXIF 처리
-├── core/sync/           ⏳ WorkManager 워커, 업로드 큐
-├── provider/gdrive/     ⏳ Google Drive 중계 (M1). 다중 클라우드용 공통 모듈은 만들지 않음 (ADR-0008)
+├── core/designsystem/   ✅ 테마·토큰 (Location-of-Truth). 공통 컴포넌트는 아직 없음
+├── core/testing/        ✅ 테스트 지원 (ContractFixtures)
+├── core/media/          ✅ 원본 읽기, SHA-256, 촬영 시각(EXIF), 기기 ID (M1)
+├── provider/gdrive/     ✅ Google Drive 중계 (M1). 다중 클라우드용 공통 모듈은 만들지 않음 (ADR-0008)
+├── core/sync/           ⏳ 필요해지면 app/sync를 분리 (M1.5는 app 안에 둠)
+├── core/data/           ⏳ Room·Repository가 필요해지면
 └── feature/{onboarding,settings,status}/  ⏳
 ```
 
@@ -178,8 +178,8 @@ android/
 | M | 목표 | workitem slug (제안) | 대상(target) | 완료 기준 |
 |---|---|---|---|---|
 | **M0** ✅ | 모노레포·하네스 골격 | — | 전체 | 완료. 모든 플랫폼의 검증 명령 통과, ADR 0001~0006. 미확인 항목은 `docs/TODO.md` |
-| **M1** | Android: Google Drive 중계 업로드 | `android-gdrive-upload` (Grill에서 로그인·업로드로 나눌 수 있음) | android | `drive.file` 로그인, 사진 1장 원본 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증). Android OAuth 클라이언트는 iOS와 같은 Cloud 프로젝트에 만든다 |
-| **M1.5** | Android: 새 사진 감지 + 백그라운드 큐 | `android-media-watch-queue` | android | `MediaStore` 변경 감지 → WorkManager 업로드, 재시도·제약(Wi-Fi, 충전) |
+| **M1** ✅ | Android: Google Drive 중계 업로드 | `android-gdrive-upload` (Grill에서 로그인·업로드로 나눌 수 있음) | android | `drive.file` 로그인, 사진 1장 원본 업로드, 해시 중복 방지, EXIF 보존 (Fake와 MockWebServer로 검증). Android OAuth 클라이언트는 iOS와 같은 Cloud 프로젝트에 만든다 |
+| **M1.5** ✅ | Android: 새 사진 감지 + 백그라운드 큐 | `android-media-watch-queue` | android | `MediaStore` 변경 감지 → WorkManager 업로드, 재시도·제약(Wi-Fi, 충전) |
 | **M2** | 제어 서버 | `backend-control-plane` | backend, contracts | Auth, devices/assets/syncJobs 스키마, 보안 규칙 테스트, FCM 발송 함수 (Emulator로 검증) |
 | **M3** | iOS 동반 앱: Drive에서 받아 iCloud 사진에 저장 | `ios-relay-to-photos` | ios | 착수 전 클라이언트 간 Drive 접근 실험 (`docs/TODO.md` 6번). 푸시 수신 → Drive 다운로드 → `PHPhotoLibrary` 저장 → 저장 확인 후 Drive 사본 삭제 → 상태 보고 (stub으로 검증) |
 | **M4** | 플랫폼 간 통합 수동 QA | (workitem 아님, 체크리스트) | — | 실기기에서 Android 촬영 → iPhone 사진 앱에 표시 (OOS 통합 검증 항목 일괄 확인) |
@@ -366,7 +366,7 @@ cd android && ./gradlew spotlessCheck detekt lintDebug unitTest assembleDebug
 
 | 항목 | 규칙 |
 |---|---|
-| 토큰 저장 | Android: Keystore 기반 암호화 + DataStore. Jetpack Security(`EncryptedSharedPreferences`)는 deprecated 상태이므로 도입 시 최신 권장안을 확인합니다. iOS: Keychain |
+| 토큰 저장 | Android: 앱이 토큰을 저장하지 않습니다. `AuthorizationClient`가 매번 토큰을 주고 캐시도 관리합니다. 직접 저장해야 하는 비밀값이 생기면 Keystore 기반 암호화를 쓰고, Jetpack Security(`EncryptedSharedPreferences`)는 deprecated이므로 최신 권장안을 확인합니다. iOS: Keychain |
 | 커밋 금지 | OAuth client secret, `google-services.json`/`GoogleService-Info.plist`의 운영 값, 토큰, 테스트 계정 비밀번호, 실사진. `.gitignore`와 pre-commit 검사로 막습니다 |
 | 권한 최소화 | Android는 필요한 미디어 권한만 요청하고, 위치 EXIF가 필요할 때만 `ACCESS_MEDIA_LOCATION`을 요청합니다. iOS는 가능하면 "추가 전용(add-only)" 사진 권한부터 시작합니다 |
 | 서버 데이터 | 사진 원본과 썸네일은 저장하지 않습니다(BYOC). 메타데이터에도 위치 정보는 넣지 않습니다 |

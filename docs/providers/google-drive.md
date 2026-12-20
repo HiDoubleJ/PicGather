@@ -1,6 +1,6 @@
 # Google Drive
 
-- 확인일: 2026-11-16 (웹 조사)
+- 확인일: 2026-11-16 (웹 조사), 2026-12-12 (M1 10단계), 2026-12-20 (M1.5 10단계)
 - 범위: `drive.file` (비민감, 제한 범위 심사·CASA 불필요) — ADR-0003
 - 주의: 사용자 기존 파일을 고르게 하려면 Picker가 필요한데, Android용 Picker가 마땅치 않다는 2024년 커뮤니티 제보가 있음 (주 흐름과 무관)
 - 출처: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
@@ -11,4 +11,24 @@
   - 근거 2 (공식): OAuth에서 프로젝트는 여러 구성 요소(Android, iOS, 웹)로 된 하나의 앱이고, 각 구성 요소가 클라이언트 ID를 가진다. 한 클라이언트에서 받은 동의는 같은 프로젝트의 다른 클라이언트에도 적용된다. https://developers.google.com/identity/protocols/oauth2/cross-client-identity
   - 반대 사례 (비공식): rclone 문서는 client_id를 바꾸면 이전 client_id로 만든 파일이 보이지 않는다고 한다. 다만 사용자가 자기 프로젝트에 새 client_id를 만드는 경우라 **다른 프로젝트**일 가능성이 크다. https://rclone.org/drive/
   - 조건: Android·iOS OAuth 클라이언트를 **반드시 같은 Cloud 프로젝트**에 만든다.
-- 다음 재확인: M1 `android-gdrive-upload` 10단계
+- 업로드 방식 (2026-12-12, M1 구현 기준):
+  - 단순 업로드(`uploadType=media`)는 메타데이터를 함께 보낼 수 없고 5MB 이하용이다. PicGather는 **재개 가능 업로드(`uploadType=resumable`)** 를 쓴다. 세션 URI는 1주 유효, 청크는 256KB 배수
+  - 중계 파일 이름은 `<sha256>.<확장자>`, 폴더 이름은 `PicGather`, 메타데이터는 `appProperties` (계약: `contracts/schemas/drive-relay-file.schema.json`)
+  - `appProperties`는 그 앱에서만 보인다. 키+값 124바이트(UTF-8) 이내, 파일당 앱별 30개. ⚠️ 문서는 가시성을 "OAuth client ID로 인증한 요청"과 연결해 설명해서, 같은 프로젝트의 iOS 클라이언트가 Android가 쓴 값을 읽을 수 있는지 미확인 (`docs/TODO.md` 6번 실험에 포함). 중복 확인은 `appProperties has { key='sha256' and value='…' }` 검색으로 한다
+  - 출처: https://developers.google.com/workspace/drive/api/guides/manage-uploads · https://developers.google.com/workspace/drive/api/guides/properties
+- 오류 처리 (PicGather 구현):
+  - 401 → 다시 인증 (자동 업로드는 큐를 멈추고 "다시 로그인 필요")
+  - 403 `rateLimitExceeded`/`userRateLimitExceeded`, 429, 5xx → 지수 백오프로 재시도
+  - 403 `storageQuotaExceeded` → 재시도하지 않고 사유 표시
+  - 출처: https://developers.google.com/workspace/drive/api/guides/handle-errors
+- 쿼터 (2026-12-20):
+  - 프로젝트당 분당 1,000,000 단위, 사용자·프로젝트당 분당 325,000 단위. 사용자당 업로드 750GB/일, 파일 최대 5TB. REST API는 일일 요청 수 상한이 없다 ("5,000 requests/day"는 MCP 서버에만 적용)
+  - **쿼터 등급(Standard/Scaled Tier)**: Standard는 기본·무료·등록 불필요. 2026-11-24부터 추가 쿼터는 Scaled Tier 등록이나 internal-use 확인이 있어야 요청할 수 있고, 2027-04-01부터 등록하지 않은 프로젝트는 Standard 한도로 돌아간다. 개인 백업 앱 규모라 Standard로 충분해 보인다
+  - 출처: https://developers.google.com/workspace/drive/api/guides/limits · https://developers.google.com/workspace/guides/quota-usage-tiers
+- Android 인증 (2026-12-12, 2026-12-20):
+  - 로그인은 Credential Manager + Google ID, Drive 권한은 `AuthorizationClient`(play-services-auth). 구 `GoogleSignIn` API는 deprecated
+  - 이미 동의한 범위는 이후 `authorize()`가 사용자 상호작용 없이 토큰을 준다 (액세스 토큰 1시간, 로컬 캐시). 자동 업로드 워커는 이 방식으로 백그라운드에서 토큰을 받는다. 동의가 철회되면 `hasResolution()`이 참이 되고, 백그라운드에서는 동의 화면을 띄울 수 없으므로 앱을 열어 다시 동의하게 한다. 실기기 동작은 미확인 (M1.5 수동 QA)
+  - 앱은 토큰을 저장하지 않는다
+  - 출처: https://developer.android.com/identity/authorization
+- 설정 중 겪은 오류 (2026-12-20 에뮬레이터 QA): 클라이언트 ID 값이 잘못되면 로그인 때 "Developer console is not set up correctly"(28444), 테스트 사용자 미등록이면 403 `access_denied`, Drive API를 켜지 않으면 업로드 때 403 `accessNotConfigured`
+- 다음 재확인: M3 `ios-relay-to-photos` 10단계 (iOS 다운로드·삭제, 클라이언트 간 접근 실험 결과)

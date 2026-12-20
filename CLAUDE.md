@@ -17,7 +17,7 @@ iCloud 사진은 iOS 동반 앱의 `PHPhotoLibrary`로만 넣는다. icloud.com 
 - 두 문서가 충돌하면 이 문서가 우선한다.
 
 ## 현재 단계
-M0 완료 (모노레포·하네스 골격, 하네스 실전 검증). 다음: M1 `android-gdrive-upload`. 착수 전 확인 항목: `docs/TODO.md`.
+M0·M1·M1.5 완료 (Android: Drive 중계 업로드, 새 사진 자동 감지·백그라운드 업로드. 에뮬레이터 수동 QA는 M1만 완료). 다음: M2 `backend-control-plane`. 미확인 항목: `docs/TODO.md`.
 
 ## 디렉터리
 | 경로 | 내용 |
